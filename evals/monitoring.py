@@ -81,6 +81,12 @@ def record_trace(record, store=None, policy=None, root=None):
         for grader in policy["graders"]:
             validate_grader(grader, Path(root or ".").resolve())
     trace_record = store.add("traces", record)
+    observation = record.get("observation") or {}
+    missing = [part for part, value in (("input", record.get("input")), ("output", observation.get("output")))
+               if value in (None, "", [], {})]
+    if missing and trace_record.get("status") != "error":  # empty spans silently become untestable; errors alert below
+        store.add("alerts", {"trace_id": trace_record["id"], "name": trace_record["name"], "status": "open",
+                             "reason": f"Incomplete capture: missing {' and '.join(missing)}; this trace cannot become a test"})
     if trace_record.get("status") == "error":
         store.add("alerts", {"trace_id": trace_record["id"], "name": trace_record["name"],
                              "status": "open", "reason": trace_record.get("error", "Request failed")})

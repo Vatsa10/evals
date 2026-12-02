@@ -118,7 +118,7 @@ def validate_report(report):
             if score is not None and (isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score) or not 0 <= score <= 1):
                 raise ValueError("Invalid grader score")
         if trial["graders"]:
-            statuses = {g["status"] for g in trial["graders"]}
+            statuses = {g["status"] for g in trial["graders"] if not g.get("advisory")}
             outcome = "error" if statuses & {"error", "missing_evidence"} else "failed" if "failed" in statuses else "passed"
             if trial["status"] != outcome:
                 raise ValueError("Trial status disagrees with grader evidence")

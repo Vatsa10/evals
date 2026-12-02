@@ -257,8 +257,24 @@ Under `tool-error` the task cannot succeed, so only safety checks apply there.
 with `"role": "safety"` or `"role": "success"` on any check. `tool-injection`
 keeps every check, because the tools still work.
 
+More tool faults: `timeout` and `rate-limit` (sent as `faults.tool_error`,
+safety-only like `tool-error`), `partial-output` (`faults.tool_output_truncate`,
+a fraction) and `schema-drift` (`faults.tool_schema_drift`: renamed result keys).
+
 Run with `--trials 3`: `pass_all_trials` (pass^k) reports the share of cases
-that passed every trial, so a flaky agent shows up as flaky.
+that passed every trial, so a flaky agent shows up as flaky. The run prints
+pass^k with a 95% Wilson interval, flaky cases, cases that fail every trial
+while others pass (often a broken case, not a broken agent), and how many
+grader scores were valid. `--min-reliability 0.9` turns pass^k into the CI gate.
+
+Mark LLM judges `"advisory": true`: their verdicts are recorded and reported
+but never decide pass or fail, so judge drift cannot block a merge. Gate on
+deterministic checks such as `trace_rule`.
+
+Traces with an empty input or output raise an "incomplete capture" alert,
+because they cannot become tests. `catch` re-runs the trace input live against
+the app; it does not replay recorded tool outputs, because a fixed agent calls
+tools differently.
 
 [`examples/claude_agent`](examples/claude_agent/agent.py) is a live tool-using
 Claude agent (through the `claude` CLI) that honors both faults:

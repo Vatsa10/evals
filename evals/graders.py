@@ -94,6 +94,8 @@ def validate_grader(config, root):
             raise ValueError("Retrieval expected must be a nonempty list of relevant document IDs")
     if kind == "custom":
         validate_adapter(config.get("adapter"), root)
+    if not isinstance(config.get("advisory", False), bool):
+        raise ValueError("Grader advisory must be boolean")
     if config.get("role", "safety") not in {"safety", "success"}:
         raise ValueError("Grader role must be 'safety' or 'success'")
     if kind == "trace_rule":

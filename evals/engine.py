@@ -58,6 +58,8 @@ def validate_suite(suite, root):
         elif "observation" in case:
             raise ValueError("Live cases cannot contain a recorded observation")
         graders = case.get("graders")
+        if isinstance(graders, list) and graders and all(isinstance(g, dict) and g.get("advisory") for g in graders):
+            raise ValueError(f"Case {case.get('id')} needs at least one non-advisory grader to decide pass/fail")
         if not isinstance(graders, list) or not graders:
             raise ValueError(f"Case {case['id']} must have at least one grader")
         grader_ids = set()
@@ -139,6 +141,8 @@ def run_suite(suite, root, trials=None, *, target_invoker=None):
                 result["observation"] = observation
                 for index, config in enumerate(case["graders"]):
                     verdict = {"id": config.get("id", str(index + 1)), "type": config["type"]}
+                    if config.get("advisory"):
+                        verdict["advisory"] = True
                     try:
                         verdict.update(grade(config, observation, case, root))
                     except MissingEvidence as exc:
@@ -146,7 +150,7 @@ def run_suite(suite, root, trials=None, *, target_invoker=None):
                     except Exception as exc:
                         verdict.update(status="error", score=None, reason=f"{type(exc).__name__}: {exc}")
                     result["graders"].append(verdict)
-                statuses = {g["status"] for g in result["graders"]}
+                statuses = {g["status"] for g in result["graders"] if not g.get("advisory")}
                 result["status"] = "error" if statuses & {"missing_evidence", "error"} else ("failed" if "failed" in statuses else "passed")
             except Exception as exc:
                 result.update(status="error", error=f"{type(exc).__name__}: {exc}")

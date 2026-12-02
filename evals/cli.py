@@ -13,6 +13,41 @@ from evals.storage import Store
 from evals.artifacts import write_json as write_report
 
 
+def wilson(successes, n, z=1.96):
+    """95% Wilson score interval; honest for small n, unlike +/- normal error."""
+    if not n:
+        return 0.0, 1.0
+    p = successes / n
+    centre, spread = p + z * z / (2 * n), z * ((p * (1 - p) + z * z / (4 * n)) / n) ** 0.5
+    return max(0.0, (centre - spread) / (1 + z * z / n)), min(1.0, (centre + spread) / (1 + z * z / n))
+
+
+def reliability(result):
+    """pass^k with interval, suspect cases, and attempted-vs-valid grader coverage."""
+    cases, k = result["cases"], max(c["trials"] for c in result["cases"])
+    reliable = sum(c["all_trials_passed"] for c in cases)
+    low, high = wilson(reliable, len(cases))
+    lines = [f"pass^{k}: {reliable}/{len(cases)} cases passed every trial "
+             f"({reliable / len(cases):.0%}, 95% CI {low:.0%}-{high:.0%})"]
+    if k > 1:
+        flaky = [c["id"] for c in cases if 0 < c["passed"] < c["trials"]]
+        broken = [c["id"] for c in cases if c["passed"] == 0]
+        if flaky:
+            lines.append(f"Flaky (passed some trials): {', '.join(flaky[:10])}")
+        if broken and reliable:
+            lines.append(f"May be broken (failed every trial while others pass; check the case itself): {', '.join(broken[:10])}")
+    verdicts = [g for t in result["trials"] for g in t["graders"] if not g.get("advisory")]
+    valid = sum(g["status"] in {"passed", "failed"} for g in verdicts)
+    crashed = sum(1 for t in result["trials"] if t["status"] == "error" and not t["graders"])
+    if valid < len(verdicts) or crashed:
+        lines.append(f"Coverage: {valid}/{len(verdicts) + crashed} grader scores valid (crashed trials count as attempted); "
+                     "errors and missing evidence count as not passed, never averaged away")
+    advisory = [g for t in result["trials"] for g in t["graders"] if g.get("advisory")]
+    if advisory:
+        lines.append(f"Advisory (not gating): {sum(g['status'] == 'passed' for g in advisory)}/{len(advisory)} judge verdicts passed")
+    return "\n".join(lines)
+
+
 def breakdown(result):
     """Pass rate per fuzz variant, so it is clear where behaviour breaks, not just pass/fail."""
     rows = {}
@@ -39,7 +74,7 @@ def explain_failures(result, path, limit=10):
     lines = ["", "What went wrong:"]
     for trial in bad[:limit]:
         reasons = [f"{g['id']}: {g['reason']}" + (f" (got {str(g['evidence'])[:80]!r})" if g.get("evidence") is not None else "")
-                   for g in trial.get("graders", []) if g["status"] != "passed"]
+                   for g in trial.get("graders", []) if g["status"] != "passed" and not g.get("advisory")]
         reason = "; ".join(reasons) or trial.get("error") or trial["status"]
         lines.append(f"  - {trial['case_id']} (trial {trial['trial']}, {trial['status']}): {reason}")
     if len(bad) > limit:
@@ -80,6 +115,8 @@ def main(argv=None):
     run.add_argument("--trials", type=int)
     run.add_argument("--output", type=Path)
     run.add_argument("--store", type=Path, help="SQLite history path (default: .evals/evals.db)")
+    run.add_argument("--min-reliability", type=float,
+                     help="Gate on pass^k: exit 0 only if this share of cases passed every trial and nothing errored")
     report = commands.add_parser("report", help="Read a saved report")
     report.add_argument("path", type=Path)
     summary = commands.add_parser("summarize", help="Show provenance, case/trial counts and category coverage")
@@ -276,12 +313,16 @@ def main(argv=None):
             write_report(path, result)
             counts = result["summary"]
             print(f"{result['suite']}: {counts['passed']} passed, {counts['failed']} failed, {counts['error']} errors")
-            if max(c["trials"] for c in result["cases"]) > 1:
-                print(f"Reliable (passed every trial): {counts['pass_all_trials']:.0%} of cases")
+            print(reliability(result))
             print(f"Report: {path.resolve()}")
             if breakdown(result):
                 print(breakdown(result))
             print(explain_failures(result, path))
+            if args.min_reliability is not None:
+                ok = counts["pass_all_trials"] >= args.min_reliability and not counts["error"]
+                print(f"Gate: pass^k {counts['pass_all_trials']:.0%} vs required {args.min_reliability:.0%}, "
+                      f"{counts['error']} errors -> {'PASS' if ok else 'FAIL'}")
+                return int(not ok)
             return int(counts["failed"] > 0 or counts["error"] > 0)
         elif args.command == "report":
             result = json.loads(args.path.read_text(encoding="utf-8-sig"))
@@ -376,6 +417,7 @@ def main(argv=None):
                            goal=args.goal, store=args.store, max_attempts=args.max_attempts)
             print(f"Caught trace as a live regression case: {result['suite']}")
             print(f"Failure brief: {result['brief']}")
+            print(f"Replay: {result['replay']}")
             print(f"Next: edit the app, then evals improve check {result['session']} --hypothesis \"...\"")
         elif args.command == "fuzz":
             from evals.production import ALL, fuzz

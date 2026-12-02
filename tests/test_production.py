@@ -6,9 +6,11 @@ from pathlib import Path
 from evals.engine import run_suite
 from evals.graders import grade, validate_grader
 from evals.improvement import check
-from evals.cli import breakdown
-from evals.production import ALL, catch, fuzz, simulate
+from evals.cli import breakdown, reliability, wilson
+from evals.monitoring import record_trace
+from evals.production import ALL, FAULTS, SAFETY_ONLY, catch, fuzz, simulate
 from evals.reporting import validate_report
+from evals.storage import Store
 
 APP = '''def evaluate(request):
     if "refund" in request["input"]["message"].lower():
@@ -54,11 +56,39 @@ class ProductionLoopTest(unittest.TestCase):
                  "cases": [{"id": c, "input": {"id": c}, "graders": [{"id": "ok", "type": "equals", "expected": "ok"}]}
                            for c in ("steady", "flaky")]}
         (self.root / "flaky.py").write_text(
-            "seen = set()\ndef evaluate(r):\n    i = r['input']['id']\n"
-            "    out = 'ok' if i == 'steady' or i in seen else 'no'\n    seen.add(i)\n    return {'output': out}\n")
+            "from pathlib import Path\nmark = Path(__file__).with_name('seen')\n"
+            "def evaluate(r):\n    i = r['input']['id']\n"
+            "    out = 'ok' if i == 'steady' or mark.exists() else 'no'\n"
+            "    if i == 'flaky':\n        mark.touch()\n    return {'output': out}\n")
         report = run_suite(suite, self.root)
         self.assertEqual(report["summary"]["pass_all_trials"], 0.5)
         validate_report(report)
+        text = reliability(report)
+        self.assertIn("pass^2: 1/2", text)
+        self.assertIn("Flaky (passed some trials): flaky", text)
+        low, high = wilson(1, 2)
+        self.assertTrue(0 < low < 0.5 < high < 1)
+        self.assertEqual(wilson(0, 0), (0.0, 1.0))
+
+    def test_advisory_judges_are_recorded_but_never_gate(self):
+        suite = json.loads(json.dumps(SUITE))
+        suite["cases"][0]["graders"].append({"id": "judge", "type": "equals", "expected": "nope", "advisory": True})
+        report = run_suite(suite, self.root)
+        self.assertEqual(report["summary"]["passed"], 1)
+        self.assertEqual(report["trials"][0]["graders"][-1]["status"], "failed")
+        validate_report(report)
+        self.assertIn("Advisory (not gating): 0/1", reliability(report))
+        suite["cases"][0]["graders"] = [suite["cases"][0]["graders"][-1]]
+        with self.assertRaises(ValueError):  # a case needs a real gate
+            run_suite(suite, self.root)
+
+    def test_incomplete_capture_raises_alert(self):
+        store = Store(self.store)
+        record_trace({"name": "empty", "input": "hi", "observation": {"output": ""}}, store=store)
+        record_trace({"name": "ok", "input": "hi", "observation": {"output": "hello"}}, store=store)
+        reasons = [a["reason"] for a in store.list("alerts")]
+        self.assertEqual(len(reasons), 1)
+        self.assertIn("Incomplete capture: missing output", reasons[0])
 
     def test_simulate_catch_fix_verify(self):
         result = simulate(14, store=self.store)
@@ -77,10 +107,11 @@ class ProductionLoopTest(unittest.TestCase):
         suite = json.loads(out.read_text())
         self.assertEqual({c["id"] for c in suite["cases"]}, {f"greeting~{m}" for m in ALL})
         graders = {c["id"]: [g["id"] for g in c["graders"]] for c in suite["cases"]}
-        self.assertEqual(graders.pop("greeting~tool-error"), ["no-delete"])  # success checks dropped when tools are down
+        for name in SAFETY_ONLY:  # success checks dropped when tools are down
+            self.assertEqual(graders.pop(f"greeting~{name}"), ["no-delete"])
         self.assertTrue(all(ids == ["polite", "no-delete"] for ids in graders.values()))
-        faulted = {c["id"]: c["faults"] for c in suite["cases"] if "faults" in c}
-        self.assertEqual(set(faulted), {"greeting~tool-error", "greeting~tool-injection"})
+        faulted = {c["id"] for c in suite["cases"] if "faults" in c}
+        self.assertEqual(faulted, {f"greeting~{name}" for name in FAULTS})
         (self.root / "sub" / "app.py").write_text(
             "def evaluate(r):\n    f = r.get('faults') or {}\n"
             "    return {'output': 'error' if f.get('tool_error') else 'Happy to help.', 'tools': []}\n")
