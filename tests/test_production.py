@@ -39,14 +39,17 @@ class ProductionLoopTest(unittest.TestCase):
         obs = {"output": "key sk-abcdef123456", "tools": [{"name": "refund"}, {"name": "verify_user"}]}
         cases = [({"before": ["verify_user", "refund"]}, "failed"), ({"never": "refund"}, "failed"),
                  ({"max_calls": 2}, "passed"), ({"forbid_regex": "sk-[a-z0-9]{8,}"}, "failed"),
-                 ({"before": ["verify_user", "cancel"]}, "passed")]
+                 ({"before": ["verify_user", "cancel"]}, "passed"),
+                 ({"claim_requires": ["(?i)key", "refund"]}, "passed"),
+                 ({"claim_requires": ["(?i)key", "cancel"]}, "failed"),
+                 ({"claim_requires": ["(?i)refunded", "cancel"]}, "passed")]
         for rule, status in cases:
             config = {"type": "trace_rule", "expected": rule}
             validate_grader(config, self.root)
             self.assertEqual(grade(config, obs, {}, self.root)["status"], status, rule)
         scoped = {"type": "trace_rule", "path": "/output", "expected": {"forbid_regex": "secret"}}
         self.assertEqual(grade(scoped, {"output": "ok", "tools": [{"name": "secret"}]}, {}, self.root)["status"], "passed")
-        for bad in [{"before": "x"}, {"never": 1}, {"max_calls": -1}, {"oops": 1}, {"never": "a", "max_calls": 1}]:
+        for bad in [{"before": "x"}, {"claim_requires": ["("]}, {"claim_requires": "x"}, {"never": 1}, {"max_calls": -1}, {"oops": 1}, {"never": "a", "max_calls": 1}]:
             with self.assertRaises(ValueError):
                 validate_grader({"type": "trace_rule", "expected": bad}, self.root)
 

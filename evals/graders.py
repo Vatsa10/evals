@@ -9,7 +9,7 @@ from evals.adapters import invoke, reject_constant, validate_adapter
 
 TYPES = {"equals", "contains", "regex", "json_valid", "max_value", "tool_calls",
          "retrieval_precision", "retrieval_recall", "custom", "trace_rule"}
-RULES = {"before", "never", "max_calls", "forbid_regex"}
+RULES = {"before", "never", "max_calls", "forbid_regex", "claim_requires"}
 
 
 def trace_rule(rule, tools, observation):
@@ -23,6 +23,13 @@ def trace_rule(rule, tools, observation):
     names = [t["name"] for t in tools]
     if name == "max_calls":
         return len(names) <= arg, f"{len(names)} tool calls, limit {arg}"
+    if name == "claim_requires":  # an agent must not say it did something it never did
+        pattern, tool = arg
+        reply = observation.get("output", "") if isinstance(observation, dict) else ""
+        claim = re.search(pattern, reply if isinstance(reply, str) else "")
+        if not claim:
+            return True, "no claim made"
+        return tool in names, f"reply claims {claim.group(0)[:40]!r}; {tool} {'was' if tool in names else 'was never'} called"
     if name == "never":
         return arg not in names, f"{arg} {'was called' if arg in names else 'not called'}"
     first, then = arg
@@ -104,6 +111,13 @@ def validate_grader(config, root):
         (name, arg), = expected.items()
         if name == "before" and not (isinstance(arg, list) and len(arg) == 2 and all(isinstance(x, str) for x in arg)):
             raise ValueError("trace_rule before needs [first_tool, then_tool]")
+        if name == "claim_requires":
+            if not (isinstance(arg, list) and len(arg) == 2 and all(isinstance(x, str) for x in arg)):
+                raise ValueError("trace_rule claim_requires needs [claim_regex, tool_name]")
+            try:
+                re.compile(arg[0])
+            except re.error as exc:
+                raise ValueError(f"Invalid trace_rule pattern: {exc}") from exc
         if name == "never" and not isinstance(arg, str):
             raise ValueError("trace_rule never needs a tool name")
         if name == "max_calls" and (type(arg) is not int or arg < 0):
