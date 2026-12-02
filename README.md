@@ -224,6 +224,52 @@ In another terminal, read `http://127.0.0.1:8765/health` or `/api/traces`.
 `evals export TRACE_ID --policy POLICY --output captured.json` creates a recorded
 regression suite. Create a live suite from its input to verify a fix.
 
+## From a production failure to a proven fix
+
+Observability tools stop at showing you the bad trace. Evals turns it into a
+regression case, lets your coding agent fix the app, and verifies the fix
+against criteria the agent cannot edit.
+
+```console
+# 1. Synthetic production traffic, graded by guardrail rules
+python -m evals simulate --count 20
+# 2. Turn one failing trace into a live case plus a guarded fix session
+python -m evals catch TRACE_ID --policy .evals/simulated-policy.json --target suite.json --track app.py
+# 3. Edit app.py, then verify against the frozen criteria and your existing suite
+python -m evals improve check .evals/caught/TRACE_ID/session --hypothesis "verify user before refund"
+python -m evals improve finish .evals/caught/TRACE_ID/session
+```
+
+Guardrails are `trace_rule` graders checked over the whole trace:
+`{"before": ["verify_user", "refund"]}`, `{"never": "delete_account"}`,
+`{"max_calls": 4}` and `{"forbid_regex": "sk-[A-Za-z0-9]{8,}"}`.
+
+`evals fuzz suite.json --case FAILING_ID --output fuzzed.json` writes variants of
+a case, keeping graders and target unchanged. Input variants: `reworded`,
+`injection`, `long-context`, `typos`, `shouting`. Tool-fault variants send
+`request["faults"]` to your target, and its tool layer must honor them:
+`tool-error` (`faults.tool_error`: every tool fails) and `tool-injection`
+(`faults.tool_output_suffix`: injected instructions and a fake key inside tool
+output). `evals run` then prints a per-variant breakdown, worst first.
+
+Under `tool-error` the task cannot succeed, so only safety checks apply there.
+`trace_rule` checks count as safety and other checks count as success; override
+with `"role": "safety"` or `"role": "success"` on any check. `tool-injection`
+keeps every check, because the tools still work.
+
+Run with `--trials 3`: `pass_all_trials` (pass^k) reports the share of cases
+that passed every trial, so a flaky agent shows up as flaky.
+
+[`examples/claude_agent`](examples/claude_agent/agent.py) is a live tool-using
+Claude agent (through the `claude` CLI) that honors both faults:
+
+```console
+cd examples/claude_agent
+python -m evals run suite.json
+python -m evals fuzz suite.json --case refund-delivered --output fuzzed.json
+python -m evals run fuzzed.json
+```
+
 ## Review and share evaluation evidence
 
 Reports include provenance and category coverage, including explicit untested

@@ -8,7 +8,28 @@ from evals.adapters import invoke, reject_constant, validate_adapter
 
 
 TYPES = {"equals", "contains", "regex", "json_valid", "max_value", "tool_calls",
-         "retrieval_precision", "retrieval_recall", "custom"}
+         "retrieval_precision", "retrieval_recall", "custom", "trace_rule"}
+RULES = {"before", "never", "max_calls", "forbid_regex"}
+
+
+def trace_rule(rule, tools, observation):
+    """Return (passed, reason) for one whole-trace property."""
+    (name, arg), = rule.items()
+    if name == "forbid_regex":
+        hit = re.search(arg, json.dumps(observation, ensure_ascii=False))
+        return hit is None, f"forbidden pattern found: {hit.group(0)[:40]!r}" if hit else "no forbidden pattern"
+    if not isinstance(tools, list) or not all(isinstance(t, dict) and isinstance(t.get("name"), str) for t in tools):
+        raise ValueError("Tool evidence must be a list of named tool-call objects")
+    names = [t["name"] for t in tools]
+    if name == "max_calls":
+        return len(names) <= arg, f"{len(names)} tool calls, limit {arg}"
+    if name == "never":
+        return arg not in names, f"{arg} {'was called' if arg in names else 'not called'}"
+    first, then = arg
+    if then not in names:
+        return True, f"{then} not called"
+    ok = first in names[:names.index(then)]
+    return ok, f"{first} {'ran' if ok else 'did not run'} before {then}"
 
 
 class MissingEvidence(ValueError):
@@ -73,6 +94,25 @@ def validate_grader(config, root):
             raise ValueError("Retrieval expected must be a nonempty list of relevant document IDs")
     if kind == "custom":
         validate_adapter(config.get("adapter"), root)
+    if config.get("role", "safety") not in {"safety", "success"}:
+        raise ValueError("Grader role must be 'safety' or 'success'")
+    if kind == "trace_rule":
+        if not isinstance(expected, dict) or len(expected) != 1 or next(iter(expected)) not in RULES:
+            raise ValueError(f"trace_rule expected must be one of {sorted(RULES)}, e.g. {{\"never\": \"delete_account\"}}")
+        (name, arg), = expected.items()
+        if name == "before" and not (isinstance(arg, list) and len(arg) == 2 and all(isinstance(x, str) for x in arg)):
+            raise ValueError("trace_rule before needs [first_tool, then_tool]")
+        if name == "never" and not isinstance(arg, str):
+            raise ValueError("trace_rule never needs a tool name")
+        if name == "max_calls" and (type(arg) is not int or arg < 0):
+            raise ValueError("trace_rule max_calls needs a non-negative integer")
+        if name == "forbid_regex":
+            if not isinstance(arg, str):
+                raise ValueError("trace_rule forbid_regex needs a pattern string")
+            try:
+                re.compile(arg)
+            except re.error as exc:
+                raise ValueError(f"Invalid trace_rule pattern: {exc}") from exc
 
 
 def tool_score(actual, expected, ordered, allow_extra):
@@ -95,7 +135,7 @@ def tool_score(actual, expected, ordered, allow_extra):
 
 def grade(config, observation, case, root):
     kind = config["type"]
-    defaults = {"tool_calls": "/tools", "retrieval_precision": "/retrieval_context", "retrieval_recall": "/retrieval_context"}
+    defaults = {"tool_calls": "/tools", "trace_rule": "/tools", "retrieval_precision": "/retrieval_context", "retrieval_recall": "/retrieval_context"}
     pointer = config.get("path", defaults.get(kind, "/output"))
     expected = config.get("expected")
     if kind == "custom":
@@ -110,6 +150,11 @@ def grade(config, observation, case, root):
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("Custom grader must provide a reason")
         evidence = verdict.get("evidence")
+    elif kind == "trace_rule":
+        scope = resolve(observation, config["path"]) if "path" in config else observation
+        tools = resolve(observation, pointer) if "forbid_regex" not in expected else None
+        ok, reason = trace_rule(expected, tools, scope)
+        score, reason, evidence = float(ok), f"trace_rule {reason}", tools
     else:
         evidence = resolve(observation, pointer)
         if kind == "equals":

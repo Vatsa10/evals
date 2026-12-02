@@ -13,6 +13,41 @@ from evals.storage import Store
 from evals.artifacts import write_json as write_report
 
 
+def breakdown(result):
+    """Pass rate per fuzz variant, so it is clear where behaviour breaks, not just pass/fail."""
+    rows = {}
+    for case in result["cases"]:
+        if case["category"].startswith("fuzz:"):
+            row = rows.setdefault(case["category"][5:], [0, 0, 0, 0])
+            row[0] += case["passed"]
+            row[1] += case["trials"]
+            row[2] += case["all_trials_passed"]
+            row[3] += 1
+    if not rows:
+        return ""
+    lines = ["", "Where it breaks (passed trials, cases reliable on every trial):"]
+    for name, (passed, trials, reliable, cases) in sorted(rows.items(), key=lambda r: r[1][0] / r[1][1]):
+        lines.append(f"  {name:<15} {passed}/{trials} trials  {reliable}/{cases} cases reliable")
+    return "\n".join(lines)
+
+
+def explain_failures(result, path, limit=10):
+    """Plain-language list of what went wrong and what to do next."""
+    bad = [t for t in result["trials"] if t["status"] != "passed"]
+    if not bad:
+        return "All cases passed. Next: add harder cases, or run `evals monitor` to catch regressions."
+    lines = ["", "What went wrong:"]
+    for trial in bad[:limit]:
+        reasons = [f"{g['id']}: {g['reason']}" + (f" (got {str(g['evidence'])[:80]!r})" if g.get("evidence") is not None else "")
+                   for g in trial.get("graders", []) if g["status"] != "passed"]
+        reason = "; ".join(reasons) or trial.get("error") or trial["status"]
+        lines.append(f"  - {trial['case_id']} (trial {trial['trial']}, {trial['status']}): {reason}")
+    if len(bad) > limit:
+        lines.append(f"  ... and {len(bad) - limit} more in the report")
+    lines.append(f"Next: evals diagnose {path}  (trace evidence for each failure)")
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="evals", description="Independent LLM and agent evaluation framework")
     parser.add_argument("--version", action="version", version=__version__)
@@ -88,6 +123,25 @@ def main(argv=None):
     export.add_argument("--policy", type=Path, required=True)
     export.add_argument("--output", type=Path, required=True)
     export.add_argument("--store", type=Path)
+    simulate = commands.add_parser("simulate", help="Record synthetic production traffic graded by guardrail rules")
+    simulate.add_argument("--count", type=int, default=20)
+    simulate.add_argument("--seed", type=int, default=7)
+    simulate.add_argument("--policy", type=Path, help="Online policy (default: write the built-in guardrails)")
+    simulate.add_argument("--store", type=Path)
+    catch = commands.add_parser("catch", help="Turn a failing production trace into a guarded fix session")
+    catch.add_argument("trace_id")
+    catch.add_argument("--target", type=Path, required=True, help="Existing live suite whose target runs the app")
+    catch.add_argument("--policy", type=Path, required=True)
+    catch.add_argument("--track", type=Path, action="append", required=True, help="Application file the fix may change")
+    catch.add_argument("--goal")
+    catch.add_argument("--max-attempts", type=int, default=3)
+    catch.add_argument("--store", type=Path)
+    fuzz = commands.add_parser("fuzz", help="Write a suite with mutated inputs (injection, long context, typos, shouting)")
+    fuzz.add_argument("suite", type=Path)
+    fuzz.add_argument("--output", type=Path, required=True)
+    fuzz.add_argument("--mutation", action="append", help="Repeat to choose; default all")
+    fuzz.add_argument("--case", action="append", help="Only fuzz these case ids (e.g. the failing one)")
+    fuzz.add_argument("--seed", type=int, default=7)
     improve = commands.add_parser("improve", help="Run a guarded evaluation and application-improvement session")
     improvement_commands = improve.add_subparsers(dest="improve_command", required=True)
     begin = improvement_commands.add_parser("start", help="Freeze criteria, evaluate a baseline, and prepare a failure brief")
@@ -203,8 +257,10 @@ def main(argv=None):
             print(json.dumps(result, indent=2))
             return int(bool(result.get("summary", {}).get("failed") or result.get("summary", {}).get("error")))
         elif args.command == "init":
-            print(f"Created demo fixture suite: {initialize(args.directory)}")
+            suite_path = initialize(args.directory)
+            print(f"Created demo fixture suite: {suite_path}")
             print("Replace the demo adapter and cases with your real application before assessing its quality.")
+            print(f"Next: evals run {suite_path}")
         elif args.command == "doctor":
             print(f"Evals {__version__}; Python {sys.version.split()[0]}; runtime dependencies: none")
         elif args.command == "validate":
@@ -220,7 +276,12 @@ def main(argv=None):
             write_report(path, result)
             counts = result["summary"]
             print(f"{result['suite']}: {counts['passed']} passed, {counts['failed']} failed, {counts['error']} errors")
+            if max(c["trials"] for c in result["cases"]) > 1:
+                print(f"Reliable (passed every trial): {counts['pass_all_trials']:.0%} of cases")
             print(f"Report: {path.resolve()}")
+            if breakdown(result):
+                print(breakdown(result))
+            print(explain_failures(result, path))
             return int(counts["failed"] > 0 or counts["error"] > 0)
         elif args.command == "report":
             result = json.loads(args.path.read_text(encoding="utf-8-sig"))
@@ -299,6 +360,28 @@ def main(argv=None):
                                 "observation": record["observation"], "graders": policy["graders"]}]}
             write_report(args.output, suite)
             print(f"Exported recorded suite: {args.output}")
+        elif args.command == "simulate":
+            from evals.production import simulate
+            result = simulate(args.count, args.seed, args.store, args.policy)
+            failed = [t for t in result["traces"] if t["status"] != "passed"]
+            print(f"Recorded {len(result['traces'])} synthetic traces; {len(failed)} broke a guardrail.")
+            for trace in failed[:10]:
+                print(f"  - {trace['trace_id']}: {trace['message']}")
+            print("See why: evals history --kind alerts")
+            if failed:
+                print(f"Fix one: evals catch {failed[0]['trace_id']} --policy {result['policy']} --target <suite.json> --track <app.py>")
+        elif args.command == "catch":
+            from evals.production import catch
+            result = catch(args.trace_id, target=args.target, policy=args.policy, track=args.track,
+                           goal=args.goal, store=args.store, max_attempts=args.max_attempts)
+            print(f"Caught trace as a live regression case: {result['suite']}")
+            print(f"Failure brief: {result['brief']}")
+            print(f"Next: edit the app, then evals improve check {result['session']} --hypothesis \"...\"")
+        elif args.command == "fuzz":
+            from evals.production import ALL, fuzz
+            result = fuzz(args.suite, args.output, tuple(args.mutation or ALL), args.seed, args.case)
+            print(f"Wrote {result['cases']} fuzzed cases ({', '.join(result['mutations'])}): {result['suite']}")
+            print(f"Next: evals run {result['suite']}")
         elif args.command == "improve":
             from evals import improvement
             if args.improve_command == "start":

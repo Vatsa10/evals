@@ -22,7 +22,7 @@ class ProductionLabTests(unittest.TestCase):
             root = Path(folder) / "lab"
             baseline(root, "fixture", 1)
             before = json.loads((root / ".evals/improvement/baseline-0.json").read_text())
-            self.assertEqual(before["summary"], {"total": 16, "passed": 1, "failed": 15, "error": 0, "success_rate": 1 / 16})
+            self.assertEqual(before["summary"], {"total": 16, "passed": 1, "failed": 15, "error": 0, "success_rate": 1 / 16, "pass_all_trials": 1 / 16})
             self.assertEqual(verify(root), 0)
             result = json.loads((root / ".evals/verification.json").read_text())
             self.assertEqual(result["candidate"]["passed"], 16)

@@ -129,6 +129,8 @@ def run_suite(suite, root, trials=None, *, target_invoker=None):
                         "case_id": case["id"], "trial": trial,
                         "input": case["input"], "context": case.get("context"),
                     }
+                    if "faults" in case:  # fuzzing: the target's tool layer simulates these failures
+                        payload["faults"] = case["faults"]
                     observation = (target_invoker(payload) if target_invoker is not None
                                    else invoke(suite["target"], payload, root))
                 result["target_duration_ms"] = (round((time.perf_counter() - timer) * 1000, 3)
@@ -168,7 +170,9 @@ def run_suite(suite, root, trials=None, *, target_invoker=None):
             "target": suite.get("target"), "target_source_sha256": target_source,
             "custom_grader_sources": custom_sources,
             "summary": {"total": len(results), **{s: counts[s] for s in ("passed", "failed", "error")},
-                        "success_rate": counts["passed"] / len(results)},
+                        "success_rate": counts["passed"] / len(results),
+                        # pass^k: share of cases that passed every one of their k trials (reliability, not luck).
+                        "pass_all_trials": sum(c["all_trials_passed"] for c in per_case) / len(per_case)},
             "cases": per_case, "trials": results,
             "case_contracts": {case["id"]: digest({k: v for k, v in case.items() if k != "observation"}) for case in suite["cases"]},
             "coverage_categories": suite.get("coverage_categories", []),

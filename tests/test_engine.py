@@ -42,7 +42,7 @@ class EngineTests(unittest.TestCase):
         path = initialize(self.root / "suite")
         suite = json.loads(path.read_text())
         report = run_suite(suite, path.parent, trials=2)
-        self.assertEqual(report["summary"], {"total": 8, "passed": 8, "failed": 0, "error": 0, "success_rate": 1.0})
+        self.assertEqual(report["summary"], {"total": 8, "passed": 8, "failed": 0, "error": 0, "success_rate": 1.0, "pass_all_trials": 1.0})
         self.assertEqual(len(report["cases"]), 4)
 
     def test_repeat_starts_fresh_python_and_excludes_grading_data(self):
@@ -239,7 +239,12 @@ async def evaluate(request):
             self.assertEqual(main(["run", str(path), "--output", str(report)]), 0)
             self.assertEqual(json.loads(report.read_text())["summary"]["passed"], 1)
             path.write_text(json.dumps(self.recorded({"output": "wrong"})))
-            self.assertEqual(main(["run", str(path), "--output", str(report)]), 1)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(main(["run", str(path), "--output", str(report)]), 1)
+            self.assertIn("What went wrong:", out.getvalue())
+            self.assertIn("'wrong'", out.getvalue())
+            self.assertIn("Next: evals diagnose", out.getvalue())
             path.write_text("{}")
             self.assertEqual(main(["run", str(path)]), 2)
 

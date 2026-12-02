@@ -149,6 +149,11 @@ def validate_report(report):
     counts = Counter(t["status"] for t in trials)
     expected = {"total": len(trials), **{s: counts[s] for s in ("passed", "failed", "error")}, "success_rate": counts["passed"] / len(trials)}
     summary = report.get("summary", {})
+    if isinstance(summary, dict) and "pass_all_trials" in summary:  # absent in reports before pass^k
+        all_passed = {}
+        for t in trials:
+            all_passed[t["case_id"]] = all_passed.get(t["case_id"], True) and t["status"] == "passed"
+        expected["pass_all_trials"] = sum(all_passed.values()) / len(all_passed)
     if not isinstance(summary, dict) or any(type(summary.get(key)) is not int for key in ("total", "passed", "failed", "error")) or isinstance(summary.get("success_rate"), bool) or summary != expected:
         raise ValueError("Report summary disagrees with trial evidence")
     for case in cases:
