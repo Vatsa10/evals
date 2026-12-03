@@ -41,3 +41,8 @@ class ReportingEdgeTests(unittest.TestCase):
             report["summary"][key] = value
             with self.subTest(key=key, value=value):
                 self.assertRejected(report, "summary disagrees with trial evidence")
+
+    def test_rejects_summary_with_extra_fields(self):
+        report = self.report()
+        report["summary"]["bonus"] = 1
+        self.assertRejected(report, "summary disagrees")
