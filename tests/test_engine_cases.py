@@ -146,3 +146,12 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual([(t["trial"], t["target_duration_ms"]) for t in report["trials"]], [(1, None)])
         self.assertIsNone(report["target"])
         self.assertIsNone(report["target_source_sha256"])
+
+    def test_target_exception_becomes_error_trial_with_no_graders(self):
+        def broken(payload):
+            raise RuntimeError("boom")
+        report = run_suite(self.live(), self.root, target_invoker=broken)
+        trial = report["trials"][0]
+        self.assertEqual((trial["status"], trial["error"], trial["graders"]), ("error", "RuntimeError: boom", []))
+        self.assertNotIn("observation", trial)
+        self.assertEqual(report["cases"][0]["errors"], 1)
