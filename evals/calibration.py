@@ -21,7 +21,7 @@ def load_labels(path):
     if not isinstance(examples, list) or not examples:
         raise ValueError("Labels file needs a nonempty examples list")
     for i, example in enumerate(examples):
-        if not isinstance(example, dict) or example.get("label") not in {"pass", "fail"}:
+        if not isinstance(example, dict) or example.get("label") not in ("pass", "fail"):
             raise ValueError(f"Example {i + 1} needs label 'pass' or 'fail'")
         validate_observation(example.get("observation"))
     labelled = {e["label"] for e in examples}
