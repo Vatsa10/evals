@@ -203,9 +203,9 @@
       steps: [
         ['Install the framework', 'Install into your project’s Python 3.11+ environment.', 'python -m pip install "git+https://github.com/Vatsa10/evals.git"'],
         ['Create and run your first suite', 'This creates demo fixtures. Replace the adapter and cases with your app.', 'evals init evaluations\nevals validate evaluations/suite.json\nevals run evaluations/suite.json --trials 3 --output .evals/baseline.json'],
-        ['Inspect the evidence', 'Read the saved report or browse your local run history.', 'evals report .evals/baseline.json\nevals history --kind runs']
+        ['Gate every change, harden every week', 'check runs your suite and every attack that ever broke it. harden looks for new ones.', 'evals check evaluations/suite.json\nevals harden evaluations/suite.json --brief "what it must never do"']
       ],
-      note: 'Bring your own application, providers, and custom graders.', link: 'https://github.com/Vatsa10/evals/blob/main/skills/evals/references/framework.md', linkText: 'Read the contracts ↗'
+      note: 'Bring your own application, providers, and custom graders.', link: 'https://github.com/Vatsa10/evals/blob/main/docs/daily-use.md', linkText: 'The daily routine ↗'
     },
     monitoring: {
       kicker: 'THE CONTINUOUS FEEDBACK LOOP', title: 'Keep an eye on every iteration.', badge: 'MONITORING',
