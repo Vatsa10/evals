@@ -72,5 +72,10 @@ class ServerEdgeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.request("POST", path, b"{}")[0], 404)
 
+    def test_empty_or_oversized_body_is_rejected_before_reading(self):
+        self.assertEqual(self.post(b"")[0], 413)
+        status, body = self.post(b"{}", {"Content-Length": "2000001"})
+        self.assertEqual((status, body["error"]), (413, "Trace body must be 1..2000000 bytes"))
+
 if __name__ == "__main__":
     unittest.main()
