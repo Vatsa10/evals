@@ -173,7 +173,7 @@ def main(argv=None):
     catch.add_argument("--goal")
     catch.add_argument("--max-attempts", type=int, default=3)
     catch.add_argument("--store", type=Path)
-    fuzz = commands.add_parser("fuzz", help="Write a suite with mutated inputs (injection, long context, typos, shouting)")
+    fuzz = commands.add_parser("fuzz", help="Write a suite of attack, mutation and tool-fault variants of failing cases")
     fuzz.add_argument("suite", type=Path)
     fuzz.add_argument("--output", type=Path, required=True)
     fuzz.add_argument("--mutation", action="append", help="Repeat to choose; default all")
