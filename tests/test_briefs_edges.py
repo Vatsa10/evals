@@ -90,3 +90,9 @@ class BriefEdgeTests(unittest.TestCase):
         elsewhere.mkdir()
         os.chdir(elsewhere)
         self.assertEqual(load(self.path)[1], project)
+
+    def test_project_root_defaults_to_the_working_directory(self):
+        self.assertEqual(create(self.path)["project_root"], "..")
+        self.assertEqual(load(self.path)[1], self.root)
+        other = self.root / "other.json"
+        self.assertEqual(create(other, answers={"goal": "Known"})["project_root"], ".")
