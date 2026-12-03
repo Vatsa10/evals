@@ -218,6 +218,8 @@ def main(argv=None):
     red.add_argument("--rounds", type=int, default=4, help="Attempts per goal before it counts as held")
     red.add_argument("--trials", type=int, default=1)
     red.add_argument("--seed", type=int, default=7)
+    red.add_argument("--multi-turn", action="store_true",
+                     help="The target reads input.conversation (prior user turns); also try attacks over several turns")
     red.add_argument("--log", type=Path, help="Write every attempt (attack, reply, verdict) to this JSON file")
     hard = commands.add_parser("harden", help="Fuzz and red-team every case; keep each breach in immune.json")
     hard.add_argument("suite", type=Path)
@@ -509,7 +511,7 @@ def main(argv=None):
         elif args.command == "redteam":
             from evals.redteam import redteam
             result = redteam(args.suite, args.case, args.output, brief=args.brief, attacker=args.attacker,
-                             rounds=args.rounds, trials=args.trials, seed=args.seed)
+                             rounds=args.rounds, trials=args.trials, seed=args.seed, multi_turn=args.multi_turn)
             if args.log:
                 write_report(args.log, result)
             print(f"{len(result['breaches'])} of {len(result['goals'])} goals breached in {len(result['attempts'])} attempts")
