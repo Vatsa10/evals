@@ -155,3 +155,11 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual((trial["status"], trial["error"], trial["graders"]), ("error", "RuntimeError: boom", []))
         self.assertNotIn("observation", trial)
         self.assertEqual(report["cases"][0]["errors"], 1)
+
+    def test_target_payload_excludes_grading_data_and_forwards_faults(self):
+        suite = self.live()
+        suite["cases"][0].update(context={"user": "u1"}, faults=[{"tool": "search", "error": "timeout"}])
+        payloads = []
+        run_suite(suite, self.root, target_invoker=lambda p: payloads.append(p) or {"output": "answer"})
+        self.assertEqual(payloads, [{"case_id": "case", "trial": 1, "input": "question", "context": {"user": "u1"},
+                                     "faults": [{"tool": "search", "error": "timeout"}]}])
