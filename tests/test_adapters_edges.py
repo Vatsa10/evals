@@ -62,5 +62,14 @@ class AdapterEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, r"Adapter timed out after 0\.3 seconds"):
             invoke(config, {}, self.root)
 
+    def test_nonzero_exit_reports_code_and_stripped_stderr_tail(self):
+        config = self.command('import sys\nsys.stderr.write("x" * 5000 + "END\\n")\nsys.exit(3)\n')
+        with self.assertRaises(RuntimeError) as caught:
+            invoke(config, {}, self.root)
+        message = str(caught.exception)
+        self.assertTrue(message.startswith("Adapter exited 3: "))
+        self.assertTrue(message.endswith("END"))
+        self.assertEqual(len(message), len("Adapter exited 3: ") + 3999)
+
 if __name__ == "__main__":
     unittest.main()
