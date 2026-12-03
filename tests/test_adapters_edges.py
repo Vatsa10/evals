@@ -36,5 +36,17 @@ class AdapterEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "argv must be a nonempty list of strings"):
                     validate_adapter({"type": "command", "argv": argv}, self.root)
 
+    def test_python_adapter_requires_existing_file_and_identifier_function(self):
+        with self.assertRaisesRegex(ValueError, "file does not exist"):
+            validate_adapter({"type": "python", "path": "missing.py"}, self.root)
+        with self.assertRaisesRegex(ValueError, "file does not exist"):
+            validate_adapter({"type": "python", "path": "."}, self.root)
+        (self.root / "app.py").write_text("def evaluate(r):\n    return r\n")
+        for function in ("not-a-name", "", 3):
+            with self.subTest(function=function):
+                with self.assertRaisesRegex(ValueError, "function must be a function name"):
+                    validate_adapter({"type": "python", "path": "app.py", "function": function}, self.root)
+        validate_adapter({"type": "python", "path": "app.py"}, self.root)
+
 if __name__ == "__main__":
     unittest.main()
