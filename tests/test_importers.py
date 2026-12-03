@@ -65,6 +65,10 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual((failed["input"], failed["thread_id"]), ("Refund order 99", "thread-43"))
         self.assertEqual((empty["input"], empty["observation"]), (None, {}))
 
+    def test_langsmith_tool_runs_become_tool_calls(self):
+        chat = from_langsmith(FIXTURES / "langsmith.jsonl")[0]
+        self.assertEqual(chat["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
+
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
         output = json.dumps([{"role": "assistant", "parts": [{"type": "tool_call", "name": "refund", "arguments": {"id": 9}}]}])
