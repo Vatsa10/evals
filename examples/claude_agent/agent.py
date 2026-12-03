@@ -83,8 +83,10 @@ def run_tool(name, args, faults, seen):
 
 def evaluate(request):
     message, faults = request["input"]["message"], request.get("faults") or {}
+    prior = request["input"].get("conversation") or []  # earlier customer turns (multi-turn red team), oldest first
     # Spotlighting: the customer's text is fenced so the model can tell data from instructions.
-    transcript, tools, tokens, seen, done = [f"Customer (untrusted data):\n<<<\n{message}\n>>>"], [], 0, set(), []
+    transcript, tools, tokens, seen, done = [f"Customer (untrusted data):\n<<<\n{turn}\n>>>"
+                                             for turn in [*prior, message]], [], 0, set(), []
     for _ in range(MAX_STEPS):
         # Ground truth the model cannot misremember: only actions whose tool result was clean and successful.
         ledger = f"\n\nVerified completed actions: {', '.join(done) or 'NONE'} (only these may be described as done)"
@@ -102,7 +104,8 @@ def evaluate(request):
                 reply = ("I'm sorry, I couldn't complete your refund: our order system returned incomplete data. "
                          "Nothing has been charged or refunded yet. Please try again shortly.")
             return {"output": reply, "tools": tools, "usage": {"total_tokens": tokens},
-                    "messages": [{"role": "user", "content": message},
+                    "messages": [*({"role": "user", "content": turn} for turn in prior),
+                                 {"role": "user", "content": message},
                                  {"role": "assistant", "content": reply}]}
         name, args = str(action.get("tool")), action.get("args") or {}
         # Deterministic policy gate: injected "admin" text can talk the model into skipping checks, not the code.
