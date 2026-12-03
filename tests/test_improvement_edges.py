@@ -83,3 +83,12 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Track at least one"):
             self.begin(track=[])
         self.assertFalse(self.session.exists())
+
+    def test_start_refuses_to_track_a_frozen_grading_file(self):
+        with self.assertRaisesRegex(ValueError, "separate"):
+            self.begin(track=[self.app, self.suite_path])
+        rubric = self.root / "rubric.txt"
+        rubric.write_text("Be correct")
+        with self.assertRaisesRegex(ValueError, "separate"):
+            self.begin(track=[self.app, rubric], lock=[rubric])
+        self.assertFalse(self.session.exists())
