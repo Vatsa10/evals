@@ -81,5 +81,8 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertEqual([r["id"] for r in self.store.list("traces", thread_id="t")], ["tie-b", "tie-a", "old"])
         self.assertEqual(len(self.store.list("traces")), 5)
 
+    def test_counts_on_empty_database_lists_every_kind(self):
+        self.assertEqual(self.store.counts(), {"alerts": 0, "calibrations": 0, "runs": 0, "traces": 0})
+
 if __name__ == "__main__":
     unittest.main()
