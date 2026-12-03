@@ -62,3 +62,9 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "live suites"):
             self.begin(regression_suites=[path])
         self.assertFalse(self.session.exists())
+
+    def test_start_rejects_invalid_max_attempts(self):
+        for value in (0, -1, True, 1.5, "3"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "max_attempts"):
+                self.begin(max_attempts=value)
+        self.assertFalse(self.session.exists())
