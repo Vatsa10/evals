@@ -180,3 +180,14 @@ class ImprovementEdgeTests(unittest.TestCase):
         attempt = check(session, hypothesis="Fix the first case")
         self.assertTrue(attempt["ready"])
         self.assertEqual(finish(session)["status"], "verified_improvement")
+
+    def test_regression_suite_failing_at_baseline_does_not_block_a_fix(self):
+        regression = deepcopy(self.suite)
+        regression["name"] = "known-failure"
+        regression["cases"][0]["graders"][0]["expected"] = "never"
+        path = self.write_suite(regression, "regression.json")
+        session = self.begin(regression_suites=[path])
+        self.write_app("answer")
+        attempt = check(session, hypothesis="Fix primary")
+        self.assertTrue(attempt["ready"], attempt["reason"])
+        self.assertEqual(len(attempt["comparisons"]), 2)
