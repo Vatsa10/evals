@@ -125,3 +125,12 @@ class WorkflowEdgeTests(unittest.TestCase):
             start(self.path, output=self.output)
         invoke.assert_not_called()
         self.assertFalse(self.output.exists())
+
+    def test_improvement_start_failure_is_saved_in_the_manifest(self):
+        self.improve(allowed_changes=["app.py", "suite.json"])
+        with self.assertRaisesRegex(ValueError, "separate"):
+            start(self.path, output=self.output)
+        manifest = status(self.output)
+        self.assertEqual(manifest["status"], "error")
+        self.assertIn("separate", manifest["error"])
+        self.assertNotIn("session", manifest)
