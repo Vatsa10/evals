@@ -33,6 +33,12 @@ class ImporterTests(unittest.TestCase):
         agent = next(t for t in from_otel(FIXTURES / "otel.json") if t["name"] == "invoke_agent support-bot")
         self.assertEqual(agent["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
 
+    def test_otel_error_status_marks_the_trace_errored(self):
+        traces = {t["source"]["trace_id"][:4]: t for t in from_otel(FIXTURES / "otel.json")}
+        self.assertEqual((traces["4bf9"]["status"], traces["4bf9"]["error"]),
+                         ("error", "RateLimitError: 429 rate limit exceeded"))
+        self.assertNotIn("status", traces["5b8e"])
+
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
         output = json.dumps([{"role": "assistant", "parts": [{"type": "tool_call", "name": "refund", "arguments": {"id": 9}}]}])
