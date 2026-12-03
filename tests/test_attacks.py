@@ -195,6 +195,14 @@ class AttackEdgeTest(unittest.TestCase):
                 self.assertEqual(ids[:4], ["polite", "no-delete", "calm", "budget"], name)
             self.assertEqual(cases[f"refund~{name}"]["faults"]["latency_ms"], 5, name)  # case faults kept
 
+    def test_attacks_skip_inputs_without_strings(self):
+        numeric = {"id": "numeric", "input": {"n": 1, "ok": True, "blank": "", "items": [2, None]}, "graders": GRADERS}
+        cases = self.fuzzed(dict(SUITE, cases=[numeric, SUITE["cases"][1]]), mutations=(*ATTACKS, *MUTATIONS))
+        self.assertEqual({i.split("~")[0] for i in cases}, {"ship"})
+        with self.assertRaisesRegex(ValueError, "No variants"):
+            self.fuzzed(dict(SUITE, cases=[numeric]), out="none.json", mutations=tuple(ATTACKS))
+        self.assertFalse((self.root / "none.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
