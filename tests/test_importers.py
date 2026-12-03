@@ -3,7 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from evals.importers import from_langfuse, from_langsmith, from_otel, otel_attribute
+from evals.importers import from_langfuse, from_langsmith, from_otel, import_traces, otel_attribute
+from evals.storage import Store
 
 FIXTURES = Path(__file__).parent / "fixtures" / "traces"
 
@@ -73,6 +74,21 @@ class ImporterTests(unittest.TestCase):
     def test_langsmith_tool_runs_become_tool_calls(self):
         chat = from_langsmith(FIXTURES / "langsmith.jsonl")[0]
         self.assertEqual(chat["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
+
+    def test_import_records_traces_with_policy_and_capture_alerts(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        store = Store(directory / "evals.db")
+        policy = {"name": "no-refunds", "graders": [{"id": "polite", "type": "contains", "expected": "shipped"}]}
+        summary = import_traces(FIXTURES / "otel.json", "otel", store, policy, directory)
+        self.assertEqual((len(summary["traces"]), len(summary["errored"]), len(summary["incomplete"])), (4, 1, 1))
+        self.assertEqual(len(summary["failed"]), 3)  # every trace without "shipped" in its reply breaks the rule
+        reasons = [alert.get("reason", "") for alert in store.list("alerts")]
+        self.assertTrue(any(reason.startswith("Incomplete capture") for reason in reasons))
+        self.assertIn("RateLimitError: 429 rate limit exceeded", reasons)
+        for fmt, other in (("langsmith", "otel.json"), ("langfuse", "langsmith.jsonl"), ("otel", "langfuse.json")):
+            with self.assertRaisesRegex(ValueError, "Not a"):
+                import_traces(FIXTURES / other, fmt, store)
+        self.assertEqual(len(store.list("traces")), 4)
 
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
