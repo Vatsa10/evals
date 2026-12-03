@@ -1,0 +1,39 @@
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from evals.engine import compare_reports, digest, run_suite, source_digest, validate_observation, validate_suite
+
+
+class EngineCaseTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name).resolve()
+        (self.root / "app.py").write_text('def evaluate(request):\n    return {"output": "answer"}\n')
+
+    def recorded(self, observation=None, graders=None):
+        return {"schema_version": 1, "name": "test", "mode": "recorded",
+                "cases": [{"id": "case", "input": "question",
+                           "observation": observation if observation is not None else {"output": "answer"},
+                           "graders": graders if graders is not None else [{"type": "equals", "expected": "answer"}]}]}
+
+    def live(self, graders=None):
+        suite = self.recorded(graders=graders)
+        suite.update(mode="live", target={"type": "python", "path": "app.py"})
+        del suite["cases"][0]["observation"]
+        return suite
+
+    def assertInvalid(self, suite, message):
+        with self.assertRaisesRegex(ValueError, message):
+            validate_suite(suite, self.root)
+
+    def test_rejects_missing_or_non_integer_schema_version(self):
+        for value in (None, 2, "1", True, 1.0):
+            suite = self.recorded()
+            suite["schema_version"] = value
+            with self.subTest(value=value):
+                self.assertInvalid(suite, "schema_version must be 1")
+        self.assertInvalid([], "schema_version must be 1")
