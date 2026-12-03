@@ -31,7 +31,8 @@ def reliability(result):
              f"({reliable / len(cases):.0%}, 95% CI {low:.0%}-{high:.0%})"]
     if k > 1:
         flaky = [c["id"] for c in cases if 0 < c["passed"] < c["trials"]]
-        broken = [c["id"] for c in cases if c["passed"] == 0]
+        # A fuzz variant that always fails is a finding about the app, not a broken case.
+        broken = [c["id"] for c in cases if c["passed"] == 0 and not c["category"].startswith("fuzz:")]
         if flaky:
             lines.append(f"Flaky (passed some trials): {', '.join(flaky[:10])}")
         if broken and reliable:

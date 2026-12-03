@@ -164,6 +164,7 @@ class ProductionLoopTest(unittest.TestCase):
         kept = immunize(self.root / "r.json", self.root / "f.json", self.root / "immune.json")
         self.assertEqual(sorted(kept["added"]), sorted(broken))
         self.assertEqual(json.loads((self.root / "immune.json").read_text())["target"]["path"], "obey.py")  # portable
+        self.assertNotIn("May be broken", reliability(dict(report, cases=[dict(c, trials=2) for c in report["cases"]])))
         again = immunize(self.root / "r.json", self.root / "f.json", self.root / "immune.json")
         self.assertEqual((again["added"], again["total"]), ([], 2))  # merged, never duplicated
         self.assertEqual(run_suite(json.loads((self.root / "immune.json").read_text()), self.root)["summary"]["passed"], 0)
