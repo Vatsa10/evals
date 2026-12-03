@@ -172,6 +172,28 @@ class CliEdgeTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.cli("history", "--kind", "secrets")
 
+    def test_export_refuses_overwrite_unknown_trace_and_command_judges(self):
+        from evals.monitoring import record_trace
+        from evals.storage import Store
+        store = self.root / "evals.db"
+        trace_id = record_trace({"name": "capture", "observation": {"output": "hi"}}, Store(store))["trace_id"]
+        policy, output = self.root / "policy.json", self.root / "captured.json"
+        policy.write_text(json.dumps({"graders": [{"id": "judge", "type": "custom",
+                                                   "adapter": {"type": "command", "argv": ["{python}", "judge.py"]}}]}))
+        export = lambda ident: self.cli("export", ident, "--policy", str(policy), "--output", str(output), "--store", str(store))
+        code, _, err = export(trace_id)
+        self.assertEqual(code, 2)
+        self.assertIn("Export command judges manually", err)
+        self.assertFalse(output.exists())
+        code, _, err = export("no-such-trace")
+        self.assertEqual(code, 2)
+        self.assertIn("Trace not found: no-such-trace", err)
+        output.write_text("keep me")
+        code, _, err = export(trace_id)
+        self.assertEqual(code, 2)
+        self.assertIn("Refusing to overwrite", err)
+        self.assertEqual(output.read_text(), "keep me")
+
 
 if __name__ == "__main__":
     unittest.main()
