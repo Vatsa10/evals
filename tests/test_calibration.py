@@ -153,6 +153,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(first["labels_sha256"], second["labels_sha256"])
         self.assertIn("judge or labels changed", second["baseline"])
 
+    def test_fingerprint_changes_when_judge_config_changes(self):
+        first = calibrate(self.labels(), store=self.store)
+        second = calibrate(self.labels(judge={**self.judge, "version": "model-2026-12-01"}), store=self.store)
+        third = calibrate(self.labels(judge={**self.judge, "version": "model-2026-12-01", "rubric": "be strict"}),
+                          store=self.store)
+        self.assertEqual(len({first["judge_fingerprint"], second["judge_fingerprint"], third["judge_fingerprint"]}), 3)
+        self.assertIn("judge or labels changed", third["baseline"])
+
 
 if __name__ == "__main__":
     unittest.main()
