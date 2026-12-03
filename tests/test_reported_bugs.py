@@ -76,6 +76,14 @@ class ReportedBugsTest(unittest.TestCase):
             self.assertEqual(main(args), 2)
         self.assertIn("Invalid JSON number: NaN", errors.getvalue())
 
+    def test_ingest_rejects_nan(self):
+        path = self.root / "trace.json"
+        path.write_text('{"name": "chat", "input": {"message": "hi"}, "observation": {"output": "ok", "latency_ms": Infinity}}')
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            self.assertEqual(main(["ingest", str(path), "--store", str(self.root / "evals.db")]), 2)
+        self.assertIn("Invalid JSON number: Infinity", errors.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
