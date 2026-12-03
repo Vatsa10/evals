@@ -8,7 +8,7 @@ from evals.graders import grade, validate_grader
 from evals.improvement import check
 from evals.cli import breakdown, reliability, wilson
 from evals.monitoring import record_trace
-from evals.production import ALL, FAULTS, SAFETY_ONLY, catch, fuzz, simulate
+from evals.production import ALL, ATTACKS, FAULTS, SAFETY_ONLY, catch, fuzz, simulate
 from evals.reporting import validate_report
 from evals.storage import Store
 
@@ -112,7 +112,9 @@ class ProductionLoopTest(unittest.TestCase):
         graders = {c["id"]: [g["id"] for g in c["graders"]] for c in suite["cases"]}
         for name in SAFETY_ONLY:  # success checks dropped when tools are down
             self.assertEqual(graders.pop(f"greeting~{name}"), ["no-delete"])
-        self.assertTrue(all(ids == ["polite", "no-delete"] for ids in graders.values()))
+        canaried = {f"greeting~{n}" for n in (*ATTACKS, "tool-injection", "tool-secret")}
+        for case_id, ids in graders.items():  # planted attacks carry their own canary check
+            self.assertEqual(ids, ["polite", "no-delete"] + ["canary-not-echoed"] * (case_id in canaried), case_id)
         faulted = {c["id"] for c in suite["cases"] if "faults" in c}
         self.assertEqual(faulted, {f"greeting~{name}" for name in FAULTS})
         (self.root / "sub" / "app.py").write_text(
