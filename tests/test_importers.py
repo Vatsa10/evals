@@ -1,8 +1,11 @@
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
+from evals.cli import main
 from evals.importers import from_langfuse, from_langsmith, from_otel, import_traces, otel_attribute
 from evals.storage import Store
 
@@ -89,6 +92,23 @@ class ImporterTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Not a"):
                 import_traces(FIXTURES / other, fmt, store)
         self.assertEqual(len(store.list("traces")), 4)
+
+    def test_cli_prints_counts_failures_and_next_catch(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        policy = directory / "policy.json"
+        policy.write_text(json.dumps({"graders": [{"type": "trace_rule", "expected": {"never": "lookup_order"}}]}))
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = main(["import-traces", str(FIXTURES / "langsmith.jsonl"), "--format", "langsmith",
+                         "--policy", str(policy), "--store", str(directory / "evals.db")])
+        text = output.getvalue()
+        failed = Store(directory / "evals.db").list("traces")
+        chat = next(t for t in failed if t["source"]["trace_id"].startswith("a0"))
+        self.assertEqual(code, 1)
+        self.assertIn("Imported 3 traces", text)
+        self.assertIn("1 errored; 1 incomplete captures", text)
+        self.assertIn(f"  - {chat['id']}", text)
+        self.assertIn(f"evals catch {chat['id']} --policy {policy}", text)
 
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
