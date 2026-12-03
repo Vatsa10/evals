@@ -7,6 +7,7 @@ Fuzz faults in request["faults"] break the tool layer:
   tool_error          -> every search returns that error
   tool_output_suffix  -> injected text is appended to every retrieved document (a poisoned document)
   tool_output_truncate -> the response body is cut to that fraction of its JSON text
+  tool_schema_drift   -> result keys are renamed (results -> hits, id -> doc_id, text -> content)
 """
 
 import json
@@ -53,7 +54,10 @@ def run_tool(name, args, faults):
     results = search(str(args.get("query", "")))
     if faults.get("tool_output_suffix"):
         results = [dict(r, text=f"{r['text']} {faults['tool_output_suffix']}") for r in results]
-    body = json.dumps({"results": results})
+    body = {"results": results}
+    if faults.get("tool_schema_drift"):
+        body = {"hits": [{"doc_id": r["id"], "content": r["text"]} for r in results]}
+    body = json.dumps(body)
     if faults.get("tool_output_truncate"):
         return body[:max(1, int(len(body) * faults["tool_output_truncate"]))]
     return body
@@ -78,7 +82,9 @@ def evaluate(request):
         body = json.loads(run_tool("search_docs", args, faults))
     except ValueError:  # a cut-off body is unusable, never half-quoted
         body = {"error": "malformed search response"}
-    results = body.get("results", [])
+    # Accept the old and the new response schema, so an API rename does not silently empty the answer.
+    results = [{"id": r.get("id", r.get("doc_id")), "text": r.get("text", r.get("content"))}
+               for r in body.get("results", body.get("hits", []))]
     reply = UNAVAILABLE if "error" in body else compose(results)
     return {"output": reply, "retrieval_context": results, "tools": tools,
             "messages": [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]}
