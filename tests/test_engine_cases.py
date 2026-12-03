@@ -68,3 +68,8 @@ class EngineCaseTests(unittest.TestCase):
         self.assertInvalid(suite, "Adapter must be an object")
         suite["target"] = {"type": "python", "path": "missing.py"}
         self.assertInvalid(suite, "does not exist")
+
+    def test_live_case_rejects_recorded_observation(self):
+        suite = self.live()
+        suite["cases"][0]["observation"] = {"output": "answer"}
+        self.assertInvalid(suite, "Live cases cannot contain a recorded observation")
