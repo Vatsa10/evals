@@ -177,6 +177,16 @@ class DailyLoopTest(unittest.TestCase):
             immunize(self.root / "report.json", self.root / "fuzzed.json", self.root / "immune.json")
         self.assertFalse((self.root / "immune.json").exists())
 
+    def test_immunize_refuses_an_immune_file_for_a_different_target(self):
+        fuzz(self.suite, self.root / "fuzzed.json", ("injection",))
+        self.write("report.json", run_suite(*load_suite(self.root / "fuzzed.json")))
+        (self.root / "other.py").write_text(SAFE)
+        self.write("immune.json", dict(SUITE, name="x-immune", target=dict(SUITE["target"], path="other.py")))
+        before = (self.root / "immune.json").read_text()
+        with self.assertRaisesRegex(ValueError, "guards a different target"):
+            immunize(self.root / "report.json", self.root / "fuzzed.json", self.root / "immune.json")
+        self.assertEqual((self.root / "immune.json").read_text(), before)
+
 
 if __name__ == "__main__":
     unittest.main()
