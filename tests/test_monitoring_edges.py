@@ -51,5 +51,9 @@ class MonitoringEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate traces record: fixed"):
             record_trace(record, self.store)
 
+    def test_complete_capture_raises_no_alert(self):
+        record_trace({"name": "t", "input": "q", "observation": {"output": "a"}}, self.store)
+        self.assertEqual(self.alerts(), [])
+
 if __name__ == "__main__":
     unittest.main()
