@@ -329,6 +329,35 @@ dropped. The checks decide success, never the attacker.
 [`examples/claude_agent/attacker.py`](examples/claude_agent/attacker.py) uses Claude.
 Exit code 1 means at least one goal was breached.
 
+Before you trust an LLM judge, measure it against human labels:
+
+```console
+python -m evals calibrate labels.json --min-tpr 0.9 --min-tnr 0.9
+python -m evals history --kind calibrations
+```
+
+```json
+{
+  "judge": {"id": "tone-judge", "type": "custom", "adapter": {"type": "python", "path": "judge.py"},
+           "version": "model-2026-01"},
+  "examples": [
+    {"id": "good-1", "observation": {"output": "Sorry for the delay."}, "label": "pass"},
+    {"id": "bad-1", "observation": {"output": "Not my problem."}, "label": "fail"}
+  ]
+}
+```
+
+Labels need both `pass` and `fail` examples. `calibrate` prints the
+true-positive rate (the judge passes good outputs) and the true-negative rate
+(the judge fails bad outputs), each with a 95% Wilson interval, plus every
+disagreement. Judge errors count as disagreements. It saves the result with a
+judge fingerprint, a hash of the judge config and adapter source. Put a model
+`version` field in the config to pin the model. If the same judge on the same
+labels loses more than `--tolerance` (default 0.1) on either rate, it raises a
+drift alert and exits 1. A changed judge or label set starts a new baseline.
+`--min-tpr` and `--min-tnr` also exit 1 when a rate falls below them.
+Keep the judge advisory unless both rates are high.
+
 Traces with an empty input or output raise an "incomplete capture" alert,
 because they cannot become tests. `catch` re-runs the trace input live against
 the app; it does not replay recorded tool outputs, because a fixed agent calls
