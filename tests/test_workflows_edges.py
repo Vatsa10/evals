@@ -77,3 +77,12 @@ class WorkflowEdgeTests(unittest.TestCase):
         directory, manifest = start(self.path)
         self.assertEqual(directory.parent, project / ".evals" / "workflows")
         self.assertEqual(manifest["project_root"], str(project))
+
+    def test_status_reports_open_improvement_without_a_decision(self):
+        self.improve(max_attempts=1)
+        start(self.path, output=self.output)
+        manifest = status(self.output)
+        self.assertEqual(manifest["status"], "baseline_ready")
+        self.assertEqual(manifest["improvement_status"], "active")
+        self.assertEqual(manifest["attempts_used"], 0)
+        self.assertNotIn("decision", manifest)
