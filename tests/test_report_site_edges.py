@@ -31,3 +31,10 @@ class ReportSiteEdgeTests(unittest.TestCase):
                          dict(good, version=1)):
             with self.subTest(snapshot=type(snapshot).__name__), self.assertRaisesRegex(ValueError, "Invalid report snapshot"):
                 verify_snapshot(snapshot)
+
+    def test_verify_fails_when_any_field_or_the_version_is_edited(self):
+        good = build_snapshot(run_suite(self.suite(), self.root))
+        for edited in (dict(good, privacy="Everything is public."), dict(good, comparison={"regressions": []}),
+                       dict(good, version="0" * 64)):
+            with self.subTest(edited=sorted(edited)), self.assertRaisesRegex(ValueError, "hash mismatch"):
+                verify_snapshot(edited)
