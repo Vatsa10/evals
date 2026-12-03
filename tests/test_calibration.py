@@ -132,6 +132,13 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual((record["tpr"], record["tpr_ci"][1]), (1.0, 1.0))
         self.assertEqual((record["tnr"], record["tnr_ci"][0]), (0.0, 0.0))
 
+    def test_disagreements_list_each_mismatch_with_both_verdicts(self):
+        self.flip("p1", "n0")
+        record = calibrate(self.labels(3, 3), store=self.store)
+        self.assertEqual(record["disagreements"], [{"id": "p1", "label": "pass", "judge": "failed"},
+                                                   {"id": "n0", "label": "fail", "judge": "passed"}])
+        self.assertEqual(record["errors"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
