@@ -131,3 +131,12 @@ class EngineCaseTests(unittest.TestCase):
         for value in (float("nan"), float("inf")):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_observation({"output": "answer", "usage": {"tokens": value}})
+
+    def test_trials_argument_overrides_suite_trials(self):
+        suite = self.live()
+        suite["trials"] = 5
+        seen = []
+        report = run_suite(suite, self.root, trials=3, target_invoker=lambda p: seen.append(p["trial"]) or {"output": "answer"})
+        self.assertEqual(seen, [1, 2, 3])
+        self.assertEqual(report["summary"]["total"], 3)
+        self.assertEqual(suite["trials"], 5)
