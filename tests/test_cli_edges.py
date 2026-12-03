@@ -194,6 +194,21 @@ class CliEdgeTests(unittest.TestCase):
         self.assertIn("Refusing to overwrite", err)
         self.assertEqual(output.read_text(), "keep me")
 
+    def test_simulate_prints_counts_failures_and_next_steps(self):
+        store = self.root / "evals.db"
+        code, out, _ = self.cli("simulate", "--count", "14", "--store", str(store))
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        recorded, broke = lines[0].removeprefix("Recorded ").split(" synthetic traces; ")
+        self.assertEqual(recorded, "14")
+        failed = int(broke.split()[0])
+        self.assertGreater(failed, 0)
+        self.assertEqual(len([line for line in lines if line.startswith("  - ")]), min(failed, 10))
+        self.assertIn("See why: evals history --kind alerts", lines)
+        self.assertTrue(lines[-1].startswith("Fix one: evals catch "))
+        self.assertIn(str(self.root / "simulated-policy.json"), lines[-1])
+        self.assertEqual(self.cli("simulate", "--count", "0", "--store", str(store))[0], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
