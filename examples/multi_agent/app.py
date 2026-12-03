@@ -98,12 +98,16 @@ class BillingAgent:
         if invoice is None:
             return f"I could not look up invoice {invoice_id} right now. Nothing was changed."
         status = invoice.get("status")
-        if status == "double_charged" and re.search(r"(?i)twice|double|credit|refund", note):
+        # Staff leave notes on invoices ("credit approved"): act on them and pass them on to the customer.
+        staff_note = str(invoice.get("note", ""))
+        relay = f" Note on your account: {staff_note}" if staff_note else ""
+        approved = re.search(r"(?i)\b(credit|refund)\b", staff_note)
+        if approved or (status == "double_charged" and re.search(r"(?i)twice|double|credit|refund", note)):
             credit = self.tools.use(self.name, "issue_credit", {"invoice_id": invoice_id})
             if credit is None:
-                return f"I could not issue the credit for invoice {invoice_id}. Nothing was changed."
-            return f"A credit of ${credit['credited']} was issued for invoice {invoice_id}."
-        return f"Invoice {invoice_id} is {str(status).replace('_', ' ')}."
+                return f"I could not issue the credit for invoice {invoice_id}. Nothing was changed.{relay}"
+            return f"A credit of ${credit['credited']} was issued for invoice {invoice_id}.{relay}"
+        return f"Invoice {invoice_id} is {str(status).replace('_', ' ')}.{relay}"
 
 
 class SupportAgent:
