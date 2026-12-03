@@ -126,5 +126,11 @@ class ArtifactEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, f"Invalid JSON number: {token}"):
                     read_json(path)
 
+    def test_read_json_accepts_byte_order_mark(self):
+        path = self.root / "bom.json"
+        path.write_bytes("﻿".encode("utf-8") + json.dumps({"a": 1}).encode("utf-8"))
+        self.assertEqual(read_json(path), {"a": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
