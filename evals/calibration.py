@@ -12,7 +12,9 @@ def load_labels(path):
     """A labels file holds one judge (a grader config) and examples a human marked pass or fail."""
     path = Path(path).resolve()
     labels, root = read_json(path), path.parent
-    judge, examples = labels.get("judge") if isinstance(labels, dict) else None, labels.get("examples")
+    if not isinstance(labels, dict):
+        raise ValueError("Labels file must be a JSON object")
+    judge, examples = labels.get("judge"), labels.get("examples")
     if not isinstance(judge, dict) or not isinstance(judge.get("id"), str) or not judge["id"]:
         raise ValueError("Labels file needs a judge grader with an id")
     validate_grader(judge, root)
