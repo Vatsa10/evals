@@ -70,3 +70,13 @@ class BriefEdgeTests(unittest.TestCase):
         draft = readiness(deepcopy(TEMPLATE))
         self.assertEqual(draft["missing"], ["mode", "target", "goal"])
         self.assertEqual(draft["questions"][0]["options"], ["evaluate", "improve", "trace", "report"])
+
+    def test_captured_traces_and_suites_satisfy_their_requirements(self):
+        base = merge(TEMPLATE, {"target": "App", "goal": "Inspect"})
+        trace = readiness(merge(base, {"mode": "trace", "assets": {"traces": ["trace.json"]}}))
+        self.assertTrue(trace["ready"], trace["missing"])
+        evaluate = readiness(merge(base, {"mode": "evaluate", "success_criteria": ["Correct"],
+                                          "assets": {"suite": "suite.json"},
+                                          "execution": {"environment": "local", "side_effects": "none"}}))
+        self.assertTrue(evaluate["ready"], evaluate["missing"])
+        self.assertEqual(evaluate["questions"], [])
