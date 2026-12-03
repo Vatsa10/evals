@@ -53,3 +53,12 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not exist"):
             self.begin(track=[self.root / "missing.py"])
         self.assertFalse(self.session.exists())
+
+    def test_start_rejects_recorded_regression_suite(self):
+        recorded = {"schema_version": 1, "name": "replay", "mode": "recorded",
+                    "cases": [{"id": "answer", "input": "question", "observation": {"output": "answer"},
+                               "graders": [{"type": "equals", "expected": "answer"}]}]}
+        path = self.write_suite(recorded, "recorded.json")
+        with self.assertRaisesRegex(ValueError, "live suites"):
+            self.begin(regression_suites=[path])
+        self.assertFalse(self.session.exists())
