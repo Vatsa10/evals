@@ -118,3 +118,10 @@ class WorkflowEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "require live suites"):
             start(self.path, output=self.output)
         self.assertFalse(self.output.exists())
+
+    def test_missing_locked_reference_stops_before_execution(self):
+        self.brief(assets={"suite": "suite.json", "locked_files": ["rubric.md"]})
+        with patch("evals.workflows.run_suite") as invoke, self.assertRaisesRegex(ValueError, "rubric.md"):
+            start(self.path, output=self.output)
+        invoke.assert_not_called()
+        self.assertFalse(self.output.exists())
