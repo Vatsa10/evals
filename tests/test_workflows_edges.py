@@ -134,3 +134,14 @@ class WorkflowEdgeTests(unittest.TestCase):
         self.assertEqual(manifest["status"], "error")
         self.assertIn("separate", manifest["error"])
         self.assertNotIn("session", manifest)
+
+    def test_invalid_reports_and_traces_stop_before_output(self):
+        write_json(self.root / "trace.json", {"name": "", "observation": {"output": "x"}})
+        self.brief(mode="trace", assets={"traces": ["trace.json"]})
+        with self.assertRaisesRegex(ValueError, "nonempty name"):
+            start(self.path, output=self.output)
+        self.path.unlink()
+        self.brief(mode="report", assets={"reports": ["missing.json"]})
+        with self.assertRaises(FileNotFoundError):
+            start(self.path, output=self.output)
+        self.assertFalse(self.output.exists())
