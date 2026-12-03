@@ -1,0 +1,37 @@
+"""Edge cases for durable project briefs in evals.briefs."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from evals.artifacts import read_json, write_json
+from evals.briefs import TEMPLATE, create, load, merge, readiness, update, validate
+from evals.cli import main
+
+
+class BriefEdgeTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        previous = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        self.path = self.root / "evaluations" / "brief.json"
+
+    def cli(self, *argv):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return main([str(arg) for arg in argv])
+
+    def test_partial_nested_answers_keep_template_defaults(self):
+        brief = create(self.path, answers={"assets": {"suite": "suite.json"}, "constraints": {"trials": 2}},
+                       project_root=self.root)
+        self.assertEqual(brief["assets"], TEMPLATE["assets"] | {"suite": "suite.json"})
+        self.assertEqual(brief["constraints"], TEMPLATE["constraints"] | {"trials": 2})
+        self.assertIsNone(TEMPLATE["assets"]["suite"])
+        self.assertEqual(TEMPLATE["constraints"]["trials"], 1)
