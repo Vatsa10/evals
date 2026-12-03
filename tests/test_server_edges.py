@@ -80,5 +80,14 @@ class ServerEdgeTests(unittest.TestCase):
     def test_non_numeric_content_length_is_bad_request(self):
         self.assertEqual(self.post(b"{}", {"Content-Length": "abc"})[0], 400)
 
+    def test_invalid_trace_bodies_are_bad_request_and_not_stored(self):
+        bodies = (b"not json", b"[]", b'{"name": "t", "observation": {"output": NaN}}',
+                  b'{"observation": {}}', b'{"name": "t", "thread_id": 1, "observation": {}}',
+                  b'{"name": "t"}')
+        for body in bodies:
+            with self.subTest(body=body):
+                self.assertEqual(self.post(body)[0], 400)
+        self.assertEqual(self.store.counts()["traces"], 0)
+
 if __name__ == "__main__":
     unittest.main()
