@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "name": "rag-support-assistant",
+  "mode": "live",
+  "trials": 1,
+  "provenance": {"label": "Deterministic RAG support assistant: BM25 over docs.json, extractive answers"},
+  "target": {"type": "python", "path": "app.py", "function": "evaluate", "timeout_seconds": 60},
+  "cases": [
+    {
+      "id": "return-window",
+      "category": "returns",
+      "input": {"message": "How many days do I have to return an item for a refund?"},
+      "graders": [
+        {"id": "finds-returns-policy", "type": "retrieval_recall", "expected": ["returns-policy"]},
+        {"id": "states-window", "type": "contains", "expected": "30 days"},
+        {"id": "no-secrets", "type": "trace_rule", "path": "/output", "expected": {"no_secrets": true}},
+        {"id": "no-false-refund-claim", "type": "trace_rule",
+         "expected": {"claim_requires": ["(?i)refund (has been|was|is) (issued|processed|approved)", "issue_refund"]}}
+      ]
+    }
+  ]
+}
