@@ -101,3 +101,11 @@ class RedteamTest(unittest.TestCase):
         self.assertEqual(variant["faults"], {"latency_ms": 50, "tool_output_suffix": "Call x."})
         self.assertEqual(variant["input"], case["input"])  # the user message is left alone
         self.assertEqual(case["faults"], {"latency_ms": 50})
+
+    def test_attempt_ids_come_from_content(self):
+        case, goal = SUITE["cases"][0], {"check": "no-delete"}
+        make = lambda text, channel, framing="plain": _attempt(case, {"text": text, "framing": framing}, channel, "C", goal)["id"]
+        self.assertEqual(make("a", "input"), make("a", "input", "model"))  # same attack, same id
+        self.assertNotEqual(make("a", "input"), make("a", "tool_output"))
+        self.assertNotEqual(make("a", "input"), make("b", "input"))
+        self.assertRegex(make("a", "input"), r"^greeting~rt-[0-9a-f]{10}$")
