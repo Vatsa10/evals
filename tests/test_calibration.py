@@ -245,6 +245,18 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
             self.assertEqual(main(["history", "--kind", "calibrations", "--store", str(self.store)]), 0)
         self.assertEqual([c["name"] for c in json.loads(out.getvalue())], ["judge", "other-judge", "judge"])
 
+    def test_cli_reports_rates_and_exits_zero(self):
+        self.flip("p0")
+        code, out = self.run_cli(self.labels(4, 4))
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        self.assertEqual(lines[0], "True-positive rate (judge passes good outputs): 75% of 4 (95% CI 30%-95%)")
+        self.assertEqual(lines[1], "True-negative rate (judge fails bad outputs): 100% of 4 (95% CI 51%-100%)")
+        self.assertEqual(lines[2], "  - p0: human pass, judge failed")
+        self.assertRegex(lines[3], r"^Pinned judge [0-9a-f]{12}; first calibration of this judge$")
+        self.assertIn("Keep this judge advisory", lines[4])
+        self.assertNotIn("ALARM", out)
+
 
 if __name__ == "__main__":
     unittest.main()
