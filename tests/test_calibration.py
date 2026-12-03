@@ -1,0 +1,72 @@
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from evals.calibration import calibrate
+from evals.cli import main
+from evals.storage import Store
+
+# Answers by the output prefix; ids listed in wrong.json get the opposite verdict (simulated drift,
+# same adapter source). "crash" raises; "garbage" returns a score outside 0..1.
+JUDGE = '''import json
+from pathlib import Path
+def evaluate(request):
+    wrong = Path(__file__).with_name("wrong.json")
+    flip = set(json.loads(wrong.read_text())) if wrong.exists() else set()
+    output = request["observation"]["output"]
+    if output == "crash":
+        raise RuntimeError("judge down")
+    if output == "garbage":
+        return {"score": 7, "reason": "nonsense"}
+    good = output.startswith("good") != (request["case"]["id"] in flip)
+    return {"score": float(good), "reason": "good" if good else "bad"}
+'''
+
+
+def examples(positives, negatives):
+    rows = [{"id": f"p{i}", "observation": {"output": f"good {i}"}, "label": "pass"} for i in range(positives)]
+    return rows + [{"id": f"n{i}", "observation": {"output": f"bad {i}"}, "label": "fail"} for i in range(negatives)]
+
+
+class CalibrationEdgeCaseTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "judge.py").write_text(JUDGE)
+        self.store = self.root / ".evals" / "evals.db"
+        self.judge = {"id": "judge", "type": "custom", "adapter": {"type": "python", "path": "judge.py"}}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, labels):
+        path = self.root / "labels.json"
+        path.write_text(json.dumps(labels))
+        return path
+
+    def labels(self, positives=2, negatives=2, judge=None):
+        return self.write({"judge": judge or self.judge, "examples": examples(positives, negatives)})
+
+    def flip(self, *ids):
+        (self.root / "wrong.json").write_text(json.dumps(ids))
+
+    def run_cli(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = main(["calibrate", *map(str, args), "--store", str(self.store)])
+        return code, out.getvalue()
+
+    def rejected(self, labels, message):
+        with self.assertRaisesRegex(ValueError, message):
+            calibrate(self.write(labels), store=self.store)
+        self.assertEqual(Store(self.store).list("calibrations"), [])
+
+    def test_rejects_labels_without_a_judge(self):
+        self.rejected({"examples": examples(1, 1)}, "judge grader with an id")
+
+
+if __name__ == "__main__":
+    unittest.main()
