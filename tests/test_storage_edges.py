@@ -98,5 +98,19 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertFalse((self.root / "env.db").exists())
 
 
+class ArtifactEdgeTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+
+    def test_write_json_failure_keeps_old_file_and_leaves_no_temp_file(self):
+        path = self.root / "report.json"
+        write_json(path, {"ok": True})
+        with self.assertRaises(ValueError):
+            write_json(path, {"score": float("nan")})
+        self.assertEqual(read_json(path), {"ok": True})
+        self.assertEqual([p.name for p in self.root.iterdir()], ["report.json"])
+
 if __name__ == "__main__":
     unittest.main()
