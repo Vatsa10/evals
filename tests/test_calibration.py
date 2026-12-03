@@ -102,6 +102,16 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
             rows[1]["label"] = label
             self.rejected({"judge": self.judge, "examples": rows}, "Example 2 needs label")
 
+    def test_judge_that_raises_counts_as_error_and_disagreement(self):
+        rows = examples(2, 2)
+        rows[0]["observation"]["output"] = "crash"
+        record = calibrate(self.write({"judge": self.judge, "examples": rows}), store=self.store)
+        self.assertEqual((record["errors"], record["tpr"], record["tnr"]), (1, 0.5, 1.0))
+        (row,) = record["disagreements"]
+        self.assertEqual((row["id"], row["label"]), ("p0", "pass"))
+        self.assertTrue(row["judge"].startswith("error: RuntimeError: "))
+        self.assertIn("judge down", row["judge"])
+
 
 if __name__ == "__main__":
     unittest.main()
