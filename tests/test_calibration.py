@@ -177,6 +177,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertIn("this run is the new baseline", record["baseline"])
         self.assertEqual(Store(self.store).list("alerts"), [])
 
+    def test_drop_beyond_tolerance_is_drift(self):
+        calibrate(self.labels(10, 10), store=self.store)
+        self.flip("p0", "p1")
+        record = calibrate(self.labels(10, 10), store=self.store)
+        self.assertEqual(record["status"], "failed")
+        self.assertEqual(record["problems"], ["drift: tpr fell from 100% to 80% with the same judge and labels "
+                                              "(tolerance 10%)"])
+
 
 if __name__ == "__main__":
     unittest.main()
