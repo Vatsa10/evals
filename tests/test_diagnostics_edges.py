@@ -17,6 +17,15 @@ class DiagnosticsEdgeTests(unittest.TestCase):
         self.assertEqual((failure["failed_graders"], failure["error_spans"], failure["trace_issues"]), ([], [], []))
         self.assertEqual(diagnosis["components"], [])
 
+    def test_missing_evidence_grader_is_listed_and_passing_graders_are_not(self):
+        missing = {"id": "cites", "status": "missing_evidence", "reason": "Missing evidence at /retrieval_context"}
+        diagnosis = diagnose_report(report(
+            {"case_id": "rag", "trial": 1, "status": "error", "observation": {"output": "x"},
+             "graders": [{"id": "answer", "status": "passed"}, missing]}))
+        self.assertEqual(diagnosis["failures"][0]["failed_graders"], [missing])
+        self.assertEqual(diagnosis["failures"][0]["status"], "error")
+        self.assertIsNone(diagnosis["failures"][0]["error"])
+
 
 if __name__ == "__main__":
     unittest.main()
