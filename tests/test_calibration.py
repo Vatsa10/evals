@@ -185,6 +185,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(record["problems"], ["drift: tpr fell from 100% to 80% with the same judge and labels "
                                               "(tolerance 10%)"])
 
+    def test_rising_rates_are_not_drift(self):
+        self.flip("p0", "p1", "p2", "n0", "n1", "n2")
+        calibrate(self.labels(4, 4), store=self.store)
+        self.flip()
+        self.assertEqual(calibrate(self.labels(4, 4), store=self.store)["problems"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
