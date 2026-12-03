@@ -78,3 +78,10 @@ class EngineCaseTests(unittest.TestCase):
         suite = self.recorded()
         suite["cases"].append(dict(suite["cases"][0]))
         self.assertInvalid(suite, "Duplicate case id: case")
+
+    def test_rejects_blank_or_non_string_case_id(self):
+        for value in ("", "  ", 3, None):
+            suite = self.recorded()
+            suite["cases"][0]["id"] = value
+            with self.subTest(value=value):
+                self.assertInvalid(suite, "nonempty string id")
