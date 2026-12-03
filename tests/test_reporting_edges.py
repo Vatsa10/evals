@@ -46,3 +46,8 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         report["summary"]["bonus"] = 1
         self.assertRejected(report, "summary disagrees")
+
+    def test_rejects_tampered_case_error_count(self):
+        report = self.report()
+        report["cases"][1]["errors"] = 1
+        self.assertRejected(report, "Case summary disagrees")
