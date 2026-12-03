@@ -405,7 +405,8 @@ def main(argv=None):
                 return int(not ok)
             return int(counts["failed"] > 0 or counts["error"] > 0)
         elif args.command == "report":
-            result = json.loads(args.path.read_text(encoding="utf-8-sig"))
+            from evals.artifacts import read_json
+            result = read_json(args.path)
             print(json.dumps(result, indent=2))
         elif args.command == "summarize":
             from evals.artifacts import read_json
