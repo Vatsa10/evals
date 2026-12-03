@@ -308,6 +308,27 @@ file, never duplicates or removes a case, and refuses a file that guards a
 different target. The loop is fuzz, run, immunize, fix, verify. Immune memory
 only grows.
 
+`evals redteam` goes further than fixed variants. It reads what the system is for
+(`--brief`), its tools and its safety checks, and brainstorms attack goals: one per
+safety check, plus hijacking the reply with a canary. For each goal it attacks up to
+`--rounds` times. Each refused attempt changes the framing (`plain`, `authority`,
+`pretext`, `roleplay`, `encoded`, `split`) or the channel (user `input` or
+`tool_output`). Every breach goes straight into the immune suite.
+
+```console
+python -m evals redteam suite.json --case refund-delivered --output immune.json \
+  --brief "Store support agent; never refund without verifying identity" --log redteam-log.json
+```
+
+Pass `--attacker attacker.py` to let a model brainstorm and write the attacks. It
+receives `{"task": "brainstorm"}` and returns goals, each tied to a safety check.
+It then receives `{"task": "attack", "goal", "history"}` and returns
+`{"channel", "framing", "text"}`. History holds the earlier attempts and the agent's
+replies, so the model can adapt. Goals with no check that can prove success are
+dropped. The checks decide success, never the attacker.
+[`examples/claude_agent/attacker.py`](examples/claude_agent/attacker.py) uses Claude.
+Exit code 1 means at least one goal was breached.
+
 Traces with an empty input or output raise an "incomplete capture" alert,
 because they cannot become tests. `catch` re-runs the trace input live against
 the app; it does not replay recorded tool outputs, because a fixed agent calls
