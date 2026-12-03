@@ -202,3 +202,9 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual((cases["stable"]["any_trial_passed"], cases["stable"]["all_trials_passed"]), (True, True))
         self.assertEqual(report["summary"]["success_rate"], 4 / 6)
         self.assertEqual(report["summary"]["pass_all_trials"], 0.5)
+
+    def test_never_passing_case_has_no_pass_flags(self):
+        report = run_suite(self.recorded({"output": "wrong"}), self.root)
+        case = report["cases"][0]
+        self.assertEqual((case["any_trial_passed"], case["all_trials_passed"]), (False, False))
+        self.assertEqual(report["summary"]["pass_all_trials"], 0)
