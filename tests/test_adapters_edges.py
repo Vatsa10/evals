@@ -71,5 +71,11 @@ class AdapterEdgeTests(unittest.TestCase):
         self.assertTrue(message.endswith("END"))
         self.assertEqual(len(message), len("Adapter exited 3: ") + 3999)
 
+    def test_non_json_or_multiple_values_on_stdout_are_rejected(self):
+        for source in ('print("hello")', 'print("{}")\nprint("{}")', ""):
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(RuntimeError, "exactly one JSON value"):
+                    invoke(self.command(source), {}, self.root)
+
 if __name__ == "__main__":
     unittest.main()
