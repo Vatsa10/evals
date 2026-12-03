@@ -181,6 +181,27 @@ def from_langfuse(path):
     return traces
 
 
+def from_langsmith(path):
+    """LangSmith runs export (JSONL): chain, llm and tool runs grouped into one trace per trace_id."""
+    groups = {}
+    for run in _records(path):
+        # shortcut: a run without trace_id becomes its own trace; walk parent_run_id if old exports need it.
+        groups.setdefault(run.get("trace_id") or run.get("id"), []).append(run)
+    traces = []
+    for trace_id, runs in groups.items():
+        runs.sort(key=lambda run: str(run.get("start_time") or ""))
+        ids = {run.get("id") for run in runs}
+        root = next((run for run in runs if run.get("parent_run_id") not in ids), runs[0])
+        llms = [run for run in runs if run.get("run_type") == "llm"]
+        last = llms[-1] if llms else {}
+        metadata = (root.get("extra") or {}).get("metadata") or {}
+        thread = next((metadata[key] for key in ("thread_id", "session_id", "conversation_id") if metadata.get(key)), None)
+        reply = _text(root.get("outputs")) or _text(last.get("outputs"))
+        traces.append(_trace(root.get("name"), {"format": "langsmith", "trace_id": trace_id}, root.get("inputs"), reply,
+                             _raw_messages(last.get("inputs")) + _raw_messages(last.get("outputs")), thread))
+    return traces
+
+
 def _any_value(value):
     if "arrayValue" in value:
         return [_any_value(item) for item in value["arrayValue"].get("values", [])]
