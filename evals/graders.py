@@ -186,6 +186,8 @@ def grade(config, observation, case, root):
         evidence = verdict.get("evidence")
     elif kind == "trace_rule":
         scope = resolve(observation, config["path"]) if "path" in config else observation
+        if "claim_requires" in expected:  # path says where the claim is; the tools that back it are always /tools
+            scope, pointer = {"output": scope} if "path" in config else observation, "/tools"
         tools = resolve(observation, pointer) if not expected.keys() & {"forbid_regex", "no_secrets"} else None
         ok, reason = trace_rule(expected, tools, scope)
         score, reason, evidence = float(ok), f"trace_rule {reason}", tools
