@@ -83,5 +83,11 @@ class AdapterEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "exactly one JSON value"):
                     invoke(self.command(f'print(\'{{"score": {token}}}\')'), {}, self.root)
 
+    def test_non_finite_payload_is_rejected_before_running(self):
+        config = self.command('open("ran", "w").close()\nprint("{}")\n')
+        with self.assertRaises(ValueError):
+            invoke(config, {"score": float("nan")}, self.root)
+        self.assertFalse((self.root / "ran").exists())
+
 if __name__ == "__main__":
     unittest.main()
