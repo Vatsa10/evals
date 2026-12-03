@@ -1,0 +1,36 @@
+from copy import deepcopy
+from pathlib import Path
+import tempfile
+import unittest
+
+from evals.engine import run_suite
+from evals.reporting import compare_shared_reports, summarize_report, validate_metadata
+
+
+class ReportingEdgeTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        (self.root / "app.py").write_text('def evaluate(request):\n    return {"output": "correct"}\n')
+
+    def suite(self):
+        return {"schema_version": 1, "name": "application", "mode": "recorded",
+                "coverage_categories": ["tools", "llm"], "cases": [
+                    {"id": "answer", "category": "llm", "input": "question", "observation": {"output": "correct"},
+                     "graders": [{"id": "correct", "type": "equals", "expected": "correct"}]},
+                    {"id": "plain", "input": "other", "observation": {"output": "wrong"},
+                     "graders": [{"id": "correct", "type": "equals", "expected": "correct"},
+                                 {"id": "length", "type": "contains", "expected": "wr"}]}]}
+
+    def report(self, suite=None):
+        return run_suite(suite or self.suite(), self.root)
+
+    def assertRejected(self, report, message):
+        with self.assertRaisesRegex(ValueError, message):
+            summarize_report(report)
+
+    def test_accepts_report_written_before_pass_all_trials(self):
+        report = self.report()
+        del report["summary"]["pass_all_trials"]
+        self.assertNotIn("pass_all_trials", summarize_report(report)["summary"])
