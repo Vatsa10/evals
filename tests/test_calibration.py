@@ -221,6 +221,18 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         record = calibrate(self.labels(4, 4), store=self.store, min_tpr=1.0, min_tnr=0.8)
         self.assertEqual(record["problems"], ["true-negative rate 75% below required 80%"])
 
+    def test_problems_open_an_alert_tied_to_the_failed_calibration(self):
+        calibrate(self.labels(), store=self.store)
+        self.assertEqual(Store(self.store).list("alerts"), [])
+        self.flip("n0")
+        record = calibrate(self.labels(), store=self.store, min_tnr=0.9)
+        self.assertEqual(record["status"], "failed")
+        self.assertEqual(len(record["problems"]), 2)  # gate and drift together
+        (alert,) = Store(self.store).list("alerts")
+        self.assertEqual((alert["name"], alert["status"], alert["calibration_id"]), ("judge", "open", record["id"]))
+        self.assertEqual(alert["reason"], "Judge calibration: " + "; ".join(record["problems"]))
+        self.assertEqual(Store(self.store).get("calibrations", record["id"])["status"], "failed")
+
 
 if __name__ == "__main__":
     unittest.main()
