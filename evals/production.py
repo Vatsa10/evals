@@ -7,7 +7,7 @@ import random
 from pathlib import Path
 
 from evals.artifacts import write_json
-from evals.engine import load_suite
+from evals.engine import load_suite, validate_suite
 from evals.monitoring import load_policy, record_trace
 from evals.storage import Store
 
@@ -259,6 +259,7 @@ def remember(suite, root, cases, output):
     memory["cases"] = memory["cases"] + added
     if not memory["cases"]:
         raise ValueError("Nothing to keep: every variant passed every trial")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    validate_suite(memory, output.parent)  # check before writing, so a bad merge never replaces a good file
     write_json(output, memory)
-    load_suite(output)  # the merged file must still be a valid suite
     return {"suite": str(output), "added": [c["id"] for c in added], "total": len(memory["cases"])}
