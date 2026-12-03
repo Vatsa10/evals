@@ -149,5 +149,14 @@ class MonitoringEdgeTests(unittest.TestCase):
             with self.subTest(status=status):
                 self.assertEqual(save_run(self.store, {"summary": summary})["status"], status)
 
+    def test_alert_for_run_flags_comparison_regressions_only(self):
+        report = {"id": "r", "suite": "s", "summary": {"failed": 0, "error": 0}}
+        self.assertIsNone(alert_for_run(self.store, report))
+        self.assertIsNone(alert_for_run(self.store, report, {"regressions": [], "metric_regressions": []}))
+        alert = alert_for_run(self.store, report, {"regressions": [], "metric_regressions": [{"metric": "m"}]})
+        self.assertEqual((alert["run_id"], alert["name"]), ("r", "s"))
+        self.assertEqual(self.store.counts()["alerts"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
