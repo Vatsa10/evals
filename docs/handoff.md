@@ -231,7 +231,8 @@ attack's success reports "held"; plant a canary so obedience is visible.
    Needs the integrations first.
 3. **Adaptive attacker depth:** multi-turn is wired end to end (`harden --multi-turn`, the Claude
    attacker writes conversation attacks). Live, the hardened Claude example held 8 goals over 2
-   rounds. Next: more rounds and goals per run, and attacker memory across runs.
+   rounds; the Claude attacker chose conversation attacks in 7 of 16 attempts (e.g. two turns
+   claiming a colleague had verified the caller), and the agent verified the user itself anyway. Next: more rounds and goals per run, and attacker memory across runs.
 4. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
    runs targets in containers. Build only if users need isolated side effects.
 5. **Talk to teams** running agents in production; the research still has no interviews.
