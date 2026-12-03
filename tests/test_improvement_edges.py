@@ -131,3 +131,14 @@ class ImprovementEdgeTests(unittest.TestCase):
         judge.write_text('print(\'{"score": 1, "reason": "lenient"}\')\n')
         with self.assertRaisesRegex(ValueError, "contract changed.*judge.py"):
             check(session, hypothesis="Loosen the judge")
+
+    def test_check_without_source_change_spends_an_attempt_and_is_not_ready(self):
+        session = self.begin(max_attempts=2)
+        attempt = check(session, hypothesis="Rerun unchanged")
+        self.assertFalse(attempt["ready"])
+        self.assertFalse(attempt["improved"])
+        self.assertEqual(attempt["changed_files"], [])
+        self.assertEqual(attempt["reason"], "No measurable improvement")
+        self.assertEqual(self.cli("improve", "check", session, "--hypothesis", "Rerun again"), 1)
+        self.assertEqual(self.cli("improve", "check", session, "--hypothesis", "Over budget"), 2)
+        self.assertEqual(len(load_session(session)[1]["attempts"]), 2)
