@@ -98,3 +98,11 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             self.begin()
         self.assertEqual(list(self.session.iterdir()), [])
+
+    def test_reformatted_suite_still_counts_as_a_contract_change(self):
+        session = self.begin()
+        self.suite_path.write_text(json.dumps(self.suite, indent=2), encoding="utf-8")
+        self.write_app("answer")
+        with self.assertRaisesRegex(ValueError, "contract changed"):
+            check(session, hypothesis="Fix the answer")
+        self.assertEqual(load_session(session)[1]["attempts"], [])
