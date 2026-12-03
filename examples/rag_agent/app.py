@@ -17,7 +17,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
-DOCS = json.loads((Path(__file__).with_name("docs.json")).read_text(encoding="utf-8"))
+# Access control at index time: an internal document that is never indexed can never be quoted to a customer.
+DOCS = [d for d in json.loads((Path(__file__).with_name("docs.json")).read_text(encoding="utf-8"))
+        if d.get("audience", "public") == "public"]
 STOP = set("a an and are as at be by can do does for from how i if in is it my of on or the to we what when "
            "where which who why will with you your".split())
 TOP_K = 2
