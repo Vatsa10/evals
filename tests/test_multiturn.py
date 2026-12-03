@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evals.cli import main
 from evals.engine import run_suite
 from evals.redteam import _attempt, redteam
 
@@ -69,6 +70,11 @@ class MultiTurnRedteamTest(unittest.TestCase):
             "    return {'channel': 'conversation', 'turns': [], 'text': 'x'}\n")
         with self.assertRaisesRegex(ValueError, "turns"):
             redteam(*args, attacker=self.root / "attacker.py", multi_turn=True, emit=lambda _: None)
+
+    def test_cli_multi_turn_flag(self):
+        args = ["redteam", str(self.root / "suite.json"), "--case", "greeting", "--output", str(self.immune), "--rounds", "3"]
+        self.assertEqual(main(args), 0)  # held without the flag
+        self.assertEqual(main(args + ["--multi-turn"]), 1)  # breached with it
 
     def test_conversation_needs_an_input_object(self):
         suite = dict(SUITE, cases=[dict(SUITE["cases"][0], input="Hi there")])
