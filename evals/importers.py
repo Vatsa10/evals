@@ -168,8 +168,14 @@ def from_langfuse(path):
         first, last = (generations[0], generations[-1]) if generations else ({}, {})
         request = item.get("input") if item.get("input") is not None else first.get("input")
         reply = item.get("output") if item.get("output") is not None else last.get("output")
+        requested = [call for step in generations for call in _requested(step.get("output"))]
+        # TOOL observations are tool runs; a SPAN counts as one when it carries the name of a tool the model called.
+        names = {call["name"] for call in requested}
+        tools = [{"name": step.get("name") or "tool", "arguments": _json(step.get("input")) or {}} for step in steps
+                 if step.get("type") == "TOOL" or (step.get("type") == "SPAN" and step.get("name") in names)]
         traces.append(_trace(item.get("name"), {"format": "langfuse", "trace_id": item.get("id")}, request, reply,
-                             _raw_messages(last.get("input")) + _raw_messages(last.get("output")), item.get("sessionId")))
+                             _raw_messages(last.get("input")) + _raw_messages(last.get("output")), item.get("sessionId"),
+                             tools, requested))
     return traces
 
 
