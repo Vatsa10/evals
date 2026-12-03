@@ -101,5 +101,10 @@ class MonitoringEdgeTests(unittest.TestCase):
             record_trace({"name": "t", "observation": {}}, self.store, {"graders": [{"type": "nope"}]})
         self.assertEqual(self.store.counts()["traces"], 0)
 
+    def test_without_policy_no_run_is_recorded(self):
+        receipt = record_trace({"name": "t", "input": "q", "observation": {"output": "a"}}, self.store)
+        self.assertIsNone(receipt["run_id"])
+        self.assertEqual(self.store.counts()["runs"], 0)
+
 if __name__ == "__main__":
     unittest.main()
