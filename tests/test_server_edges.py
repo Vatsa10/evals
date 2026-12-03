@@ -89,5 +89,11 @@ class ServerEdgeTests(unittest.TestCase):
                 self.assertEqual(self.post(body)[0], 400)
         self.assertEqual(self.store.counts()["traces"], 0)
 
+    def test_duplicate_trace_id_is_bad_request(self):
+        body = json.dumps({"id": "fixed", "name": "t", "input": "q", "observation": {"output": "x"}})
+        self.assertEqual(self.post(body)[0], 201)
+        status, response = self.post(body)
+        self.assertEqual((status, response["error"]), (400, "Duplicate traces record: fixed"))
+
 if __name__ == "__main__":
     unittest.main()
