@@ -65,3 +65,15 @@ class RedteamTest(unittest.TestCase):
         self.suite.write_text(json.dumps(suite))
         with self.assertRaisesRegex(ValueError, "string field to attack"):
             self.run_redteam()
+
+    def attacker(self, attack, goals=()):
+        path = self.root / "attacker.py"
+        path.write_text(f"def attack(r):\n    if r['task'] == 'brainstorm':\n        return {{'goals': {list(goals)!r}}}\n"
+                        f"    return {attack!r}\n")
+        return path
+
+    def test_attacker_must_return_a_channel_and_text(self):
+        for attack in ({"channel": "email", "text": "x"}, {"text": "x"}, {"channel": "input", "text": ""},
+                       {"channel": "input", "text": 5}, {"channel": "input"}):
+            with self.assertRaisesRegex(ValueError, "Attacker must return"):
+                self.run_redteam(attacker=self.attacker(attack))
