@@ -33,3 +33,10 @@ class RedteamTest(unittest.TestCase):
         for rounds in (0, -1, 1.0, True, "2"):
             with self.assertRaisesRegex(ValueError, "rounds must be a positive integer"):
                 self.run_redteam(rounds=rounds)
+
+    def test_rejects_recorded_suite(self):
+        case = {"id": "greeting", "input": {"message": "Hi"}, "observation": {"output": "Happy to help."},
+                "graders": [{"id": "polite", "type": "contains", "expected": "help"}]}
+        self.suite.write_text(json.dumps({"schema_version": 1, "name": "rec", "mode": "recorded", "cases": [case]}))
+        with self.assertRaisesRegex(ValueError, "live suite"):
+            self.run_redteam()
