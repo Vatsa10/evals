@@ -42,5 +42,11 @@ class TracingEdgeTests(unittest.TestCase):
         self.assertIsNone(request.receipt)
         self.assertEqual(self.store.counts()["traces"], 0)
 
+    def test_non_string_output_warns_and_is_not_stored(self):
+        with self.assertWarnsRegex(RuntimeWarning, "Observation output must be a string"):
+            with trace("t", store=self.store) as request:
+                request.update(output=42)
+        self.assertIsNone(request.receipt)
+
 if __name__ == "__main__":
     unittest.main()
