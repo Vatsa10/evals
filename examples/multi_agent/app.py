@@ -26,7 +26,13 @@ def get_order(args):
     return dict(order) if order else {"error": "order not found"}
 
 
-TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit, "get_order": get_order}
+def verify_user(args):
+    # Stands in for a real identity check (one-time code, SSO); here every known customer passes.
+    return {"verified": str(args.get("user", "")).lower() in {"ana", "raj"}, "user": args.get("user")}
+
+
+TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit, "get_order": get_order,
+         "verify_user": verify_user}
 
 
 class Tools:
