@@ -115,3 +115,13 @@ class ReportingEdgeTests(unittest.TestCase):
         report = run_suite(suite, self.root, target_invoker=lambda p: {"output": "correct", "metadata": next(metadata)})
         self.assertEqual(report["provenance"]["adapter_reported"], {"providers": [], "model_ids": ["m1"], "model_modes": []})
         self.assertEqual(report["provenance"]["kind"], "measured")
+
+    def test_shared_comparison_of_disjoint_reports_has_no_shared_cases(self):
+        suite = self.suite()
+        suite["cases"] = suite["cases"][:1]
+        other = deepcopy(suite)
+        other["cases"][0]["id"] = "different"
+        result = compare_shared_reports(self.report(suite), self.report(other))
+        self.assertEqual((result["shared_cases"], result["baseline_only"], result["candidate_only"]),
+                         ([], ["answer"], ["different"]))
+        self.assertEqual((result["regressions"], result["candidate_errors"]), ([], 0))
