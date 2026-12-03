@@ -102,6 +102,17 @@ class DailyLoopTest(unittest.TestCase):
         self.assertIn("  skipped: Red team needs a case input with a string field to attack", lines)
         self.assertEqual(result["redteam_breaches"], [])
 
+    def test_harden_exits_1_only_when_something_broke(self):
+        code, out = self.cli("harden", str(self.suite), "--mutation", "reworded", "--trials", "1", "--rounds", "1")
+        self.assertEqual(code, 1)
+        self.assertIn("Every one is kept in", out)
+        self.app(SAFE)
+        (self.root / "immune.json").unlink()
+        code, out = self.cli("harden", str(self.suite), "--mutation", "reworded", "--trials", "1", "--rounds", "1")
+        self.assertEqual(code, 0)
+        self.assertIn("Nothing broke.", out)
+        self.assertFalse((self.root / "immune.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
