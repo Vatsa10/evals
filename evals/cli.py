@@ -144,7 +144,7 @@ def main(argv=None):
     monitoring.add_argument("--baseline", type=Path)
     monitoring.add_argument("--store", type=Path)
     history = commands.add_parser("history", help="Inspect saved evaluation runs, traces, or alerts")
-    history.add_argument("--kind", choices=["runs", "traces", "alerts"], default="runs")
+    history.add_argument("--kind", choices=["runs", "traces", "alerts", "calibrations"], default="runs")
     history.add_argument("--limit", type=int, default=20)
     history.add_argument("--thread-id")
     history.add_argument("--store", type=Path)
@@ -184,6 +184,12 @@ def main(argv=None):
     immune.add_argument("report", type=Path, help="Report from `evals run fuzzed.json`")
     immune.add_argument("--fuzzed", type=Path, required=True, help="The fuzzed suite that report ran")
     immune.add_argument("--output", type=Path, required=True, help="Immune suite; created, or merged into if it exists")
+    calibration = commands.add_parser("calibrate", help="Measure a judge against human labels and alarm on drift")
+    calibration.add_argument("labels", type=Path, help='{"judge": {grader}, "examples": [{observation, label}]}')
+    calibration.add_argument("--min-tpr", type=float, help="Fail if the judge passes fewer good outputs than this")
+    calibration.add_argument("--min-tnr", type=float, help="Fail if the judge catches fewer bad outputs than this")
+    calibration.add_argument("--tolerance", type=float, default=0.1, help="Allowed drop before drift is flagged")
+    calibration.add_argument("--store", type=Path)
     improve = commands.add_parser("improve", help="Run a guarded evaluation and application-improvement session")
     improvement_commands = improve.add_subparsers(dest="improve_command", required=True)
     begin = improvement_commands.add_parser("start", help="Freeze criteria, evaluate a baseline, and prepare a failure brief")
@@ -438,6 +444,24 @@ def main(argv=None):
             print(f"Fix: evals improve start {result['suite']} --goal \"Hold every known attack\" --track <app.py> "
                   "--regression-suite <suite.json>")
             print(f"Then gate CI on it: evals run {result['suite']} --trials 3 --min-reliability 1.0")
+        elif args.command == "calibrate":
+            from evals.calibration import calibrate
+            record = calibrate(args.labels, store=args.store, tolerance=args.tolerance,
+                               min_tpr=args.min_tpr, min_tnr=args.min_tnr)
+            for rate, label, n in (("tpr", "True-positive rate (judge passes good outputs)", "positives"),
+                                   ("tnr", "True-negative rate (judge fails bad outputs)", "negatives")):
+                low, high = record[f"{rate}_ci"]
+                print(f"{label}: {record[rate]:.0%} of {record[n]} (95% CI {low:.0%}-{high:.0%})")
+            if record["errors"]:
+                print(f"Judge errors: {record['errors']} (counted as disagreements)")
+            for row in record["disagreements"][:10]:
+                print(f"  - {row['id']}: human {row['label']}, judge {row['judge']}")
+            print(f"Pinned judge {record['judge_fingerprint'][:12]}; {record['baseline']}")
+            for problem in record["problems"]:
+                print(f"ALARM: {problem}")
+            if not record["problems"]:
+                print("Keep this judge advisory unless both rates are high; gate on deterministic checks.")
+            return int(bool(record["problems"]))
         elif args.command == "improve":
             from evals import improvement
             if args.improve_command == "start":

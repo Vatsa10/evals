@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 
 
-KINDS = {"runs", "traces", "alerts"}
+KINDS = {"runs", "traces", "alerts", "calibrations"}
 
 
 def utc_now():

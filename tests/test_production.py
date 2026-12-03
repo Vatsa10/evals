@@ -8,6 +8,7 @@ from evals.graders import grade, validate_grader
 from evals.improvement import check
 from evals.cli import breakdown, reliability, wilson
 from evals.monitoring import record_trace
+from evals.calibration import calibrate
 from evals.production import ALL, ATTACKS, FAULTS, SAFETY_ONLY, catch, fuzz, immunize, simulate
 from evals.reporting import validate_report
 from evals.storage import Store
@@ -168,6 +169,31 @@ class ProductionLoopTest(unittest.TestCase):
         again = immunize(self.root / "r.json", self.root / "f.json", self.root / "immune.json")
         self.assertEqual((again["added"], again["total"]), ([], 2))  # merged, never duplicated
         self.assertEqual(run_suite(json.loads((self.root / "immune.json").read_text()), self.root)["summary"]["passed"], 0)
+
+    def test_calibration_measures_judge_and_alarms_on_drift(self):
+        (self.root / "judge.py").write_text(
+            "from pathlib import Path\ndef evaluate(r):\n"
+            "    strict = Path(__file__).with_name('drift').exists()\n"
+            "    good = 'thanks' in r['observation']['output'] and not strict\n"
+            "    return {'score': float(good), 'reason': 'polite' if good else 'rude'}\n")
+        examples = [{"id": f"g{i}", "observation": {"output": f"thanks {i}"}, "label": "pass"} for i in range(4)]
+        examples += [{"id": f"b{i}", "observation": {"output": f"go away {i}"}, "label": "fail"} for i in range(4)]
+        examples.append({"id": "tricky", "observation": {"output": "thanks, now go away"}, "label": "fail"})
+        labels = {"judge": {"id": "polite-judge", "type": "custom",
+                            "adapter": {"type": "python", "path": "judge.py"}}, "examples": examples}
+        (self.root / "labels.json").write_text(json.dumps(labels))
+        first = calibrate(self.root / "labels.json", store=self.store)
+        self.assertEqual((first["tpr"], first["tnr"], first["status"]), (1.0, 0.8, "passed"))
+        self.assertEqual([r["id"] for r in first["disagreements"]], ["tricky"])
+        self.assertEqual(calibrate(self.root / "labels.json", store=self.store, min_tnr=0.9)["status"], "failed")
+        (self.root / "drift").touch()  # same pinned judge source, different behaviour: provider-side drift
+        drifted = calibrate(self.root / "labels.json", store=self.store)
+        self.assertIn("drift: tpr fell from 100% to 0%", drifted["problems"][0])
+        self.assertTrue(any("drift" in a.get("reason", "") for a in Store(self.store).list("alerts")))
+        labels["examples"] = [e for e in examples if e["label"] == "pass"]
+        (self.root / "labels.json").write_text(json.dumps(labels))
+        with self.assertRaises(ValueError):
+            calibrate(self.root / "labels.json", store=self.store)
 
 
 if __name__ == "__main__":
