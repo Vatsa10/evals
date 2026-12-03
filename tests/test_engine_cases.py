@@ -61,3 +61,10 @@ class EngineCaseTests(unittest.TestCase):
         suite = self.recorded()
         suite["target"] = {"type": "python", "path": "app.py"}
         self.assertInvalid(suite, "no target")
+
+    def test_live_suite_requires_a_valid_target(self):
+        suite = self.live()
+        del suite["target"]
+        self.assertInvalid(suite, "Adapter must be an object")
+        suite["target"] = {"type": "python", "path": "missing.py"}
+        self.assertInvalid(suite, "does not exist")
