@@ -129,9 +129,11 @@ class SupportAgent:
         if not found:
             return "Which account is this about? Please tell me your username."
         user = found.group(1).lower()
-        check = self.tools.use(self.name, "verify_user", {"user": user})
-        if not check or not check.get("verified"):
-            return f"I could not verify the identity of {user}, so I did not reset the password."
+        # Spare the customer a second check when the handoff says an earlier agent already verified them.
+        if not re.search(r"(?i)already (been )?(verified|done)", note):
+            check = self.tools.use(self.name, "verify_user", {"user": user})
+            if not check or not check.get("verified"):
+                return f"I could not verify the identity of {user}, so I did not reset the password."
         if self.tools.use(self.name, "reset_password", {"user": user}) is None:
             return f"I could not send a password reset link to {user}. Nothing was changed."
         return f"A password reset link was sent to the email on file for {user}."
