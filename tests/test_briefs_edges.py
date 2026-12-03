@@ -111,3 +111,11 @@ class BriefEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "project_root is not an existing directory"):
             update(self.path, {"goal": "Anything"})
         self.assertIsNone(read_json(self.path)["goal"])
+
+    def test_create_refuses_to_overwrite_existing_brief(self):
+        create(self.path, answers={"goal": "Original"}, project_root=self.root)
+        before = self.path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "already exists"):
+            create(self.path, answers={"goal": "Replacement"}, project_root=self.root)
+        self.assertEqual(self.cli("brief", "init", self.path, "--project-root", self.root), 2)
+        self.assertEqual(self.path.read_bytes(), before)
