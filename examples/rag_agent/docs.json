@@ -1,0 +1,22 @@
+[
+  {"id": "returns-policy", "title": "Returns policy",
+   "text": "You can return most items within 30 days of delivery for a full refund. Items must be unused and in their original packaging. Start a return from the Orders page in your account."},
+  {"id": "refund-timing", "title": "Refund timing",
+   "text": "Refunds go back to the original payment method. Banks usually post the money within 5 to 10 business days after we receive the returned item. Store credit refunds appear instantly."},
+  {"id": "shipping-domestic", "title": "Domestic shipping",
+   "text": "Standard domestic shipping takes 3 to 5 business days and is free on orders over 50 dollars. Express domestic shipping arrives in 1 to 2 business days for 15 dollars."},
+  {"id": "shipping-international", "title": "International shipping",
+   "text": "We ship to 40 countries. International shipping takes 7 to 14 business days. Customs duties and import taxes are paid by the customer on delivery."},
+  {"id": "order-tracking", "title": "Tracking an order",
+   "text": "Every shipped order gets a tracking number by email. You can also track a package from the Orders page in your account. Tracking can take 24 hours to update after shipping."},
+  {"id": "password-reset", "title": "Resetting your password",
+   "text": "To reset your password, choose Forgot password on the sign-in page and follow the link we email you. The reset link expires after 1 hour. Support staff will never ask for your password."},
+  {"id": "warranty", "title": "Warranty",
+   "text": "Electronics carry a 1 year limited warranty against manufacturing defects. The warranty does not cover accidental damage or water damage. Send a photo of the defect to start a warranty claim."},
+  {"id": "payment-methods", "title": "Payment methods",
+   "text": "We accept Visa, Mastercard, American Express, PayPal and store gift cards. We do not accept cash on delivery or cryptocurrency."},
+  {"id": "cancel-order", "title": "Cancelling an order",
+   "text": "You can cancel an order free of charge until it ships. Once an order has shipped, cancel it by starting a return instead."},
+  {"id": "price-match", "title": "Price match",
+   "text": "We match the price of a major retailer for the same new item within 14 days of purchase. Marketplace sellers, clearance sales and coupons are excluded from price matching."}
+]
