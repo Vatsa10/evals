@@ -172,3 +172,11 @@ class ImprovementEdgeTests(unittest.TestCase):
         self.assertFalse(attempt["ready"])
         self.assertEqual(attempt["reason"], "Primary acceptance checks still fail")
         self.assertEqual(finish(session)["status"], "not_verified")
+
+    def test_allow_partial_verifies_a_measured_partial_improvement(self):
+        self.partial_suite()
+        session = self.begin(allow_partial=True)
+        self.write_app("answer")
+        attempt = check(session, hypothesis="Fix the first case")
+        self.assertTrue(attempt["ready"])
+        self.assertEqual(finish(session)["status"], "verified_improvement")
