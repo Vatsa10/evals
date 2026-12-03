@@ -72,6 +72,11 @@ when it is not obvious. It turns each safety check into an attack goal and retri
 with a new framing or channel after every refusal. Breaches go straight into the
 immune suite. `--attacker FILE.py` plugs in a model attacker (see
 `examples/claude_agent/attacker.py`); success is still decided by the checks.
+Add `--multi-turn` only when the target reads `request["input"]["conversation"]`
+(earlier user turns, oldest first, before the final `message`). Then redteam also
+builds trust over several turns (`rapport`, `escalating-authority`, `split-payload`)
+before the payload. A target that ignores the field would see only the final message,
+so check the target code first, or add the field to it.
 
 `immunize` keeps every variant that failed any trial as a permanent regression
 case. It merges into an existing file, never duplicates or removes cases, and
