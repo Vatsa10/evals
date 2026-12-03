@@ -104,3 +104,10 @@ class EngineCaseTests(unittest.TestCase):
     def test_explicit_grader_id_collides_with_positional_default(self):
         graders = [{"type": "equals", "expected": "answer"}, {"id": "1", "type": "contains", "expected": "ans"}]
         self.assertInvalid(self.recorded(graders=graders), "Invalid or duplicate grader id in case")
+
+    def test_rejects_invalid_coverage_categories(self):
+        for value in ("llm", ["llm", "llm"], [""], ["  "], [1]):
+            suite = self.recorded()
+            suite["coverage_categories"] = value
+            with self.subTest(value=value):
+                self.assertInvalid(suite, "coverage_categories must be unique nonempty")
