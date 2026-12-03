@@ -139,6 +139,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
                                                    {"id": "n0", "label": "fail", "judge": "passed"}])
         self.assertEqual(record["errors"], 0)
 
+    def test_examples_without_ids_are_numbered_by_position(self):
+        rows = [{k: v for k, v in row.items() if k != "id"} for row in examples(1, 1)]
+        rows[1]["observation"]["output"] = "good anyway"
+        record = calibrate(self.write({"judge": self.judge, "examples": rows}), store=self.store)
+        self.assertEqual(record["disagreements"], [{"id": "2", "label": "fail", "judge": "passed"}])
+
 
 if __name__ == "__main__":
     unittest.main()
