@@ -149,3 +149,11 @@ class ImprovementEdgeTests(unittest.TestCase):
             with self.subTest(hypothesis=hypothesis), self.assertRaisesRegex(ValueError, "Describe the change"):
                 check(session, hypothesis=hypothesis)
         self.assertEqual(load_session(session)[1]["attempts"], [])
+
+    def test_candidate_errors_block_readiness(self):
+        session = self.begin()
+        self.app.write_text('def evaluate(request):\n    raise RuntimeError("boom")\n', encoding="utf-8")
+        attempt = check(session, hypothesis="Broken change")
+        self.assertFalse(attempt["ready"])
+        self.assertEqual(attempt["reason"], "Evaluation errors remain")
+        self.assertEqual(finish(session)["status"], "not_verified")
