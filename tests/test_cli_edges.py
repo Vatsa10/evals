@@ -35,6 +35,23 @@ class CliEdgeTests(unittest.TestCase):
         self.assertLess(high - low, 0.03)
         self.assertTrue(low < 0.5 < high)
 
+    def recorded(self, *cases):
+        return {"schema_version": 1, "name": "edges", "mode": "recorded",
+                "cases": [{"id": cid, "input": "q", "observation": {"output": out},
+                           "graders": [{"type": "equals", "path": path, "expected": "x"}]}
+                          for cid, out, path in cases]}
+
+    def test_reliability_single_trial_has_no_flaky_line_but_reports_coverage(self):
+        from evals.engine import run_suite
+        result = run_suite(self.recorded(("ok", "x", "/output"), ("bad", "y", "/output"),
+                                         ("gone", "x", "/missing")), self.root)
+        text = reliability(result)
+        self.assertTrue(text.startswith("pass^1: 1/3 cases passed every trial"))
+        self.assertNotIn("Flaky", text)
+        self.assertNotIn("May be broken", text)
+        self.assertIn("Coverage: 2/3 grader scores valid", text)
+        self.assertNotIn("Advisory", text)
+
 
 if __name__ == "__main__":
     unittest.main()
