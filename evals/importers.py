@@ -197,8 +197,12 @@ def from_langsmith(path):
         metadata = (root.get("extra") or {}).get("metadata") or {}
         thread = next((metadata[key] for key in ("thread_id", "session_id", "conversation_id") if metadata.get(key)), None)
         reply = _text(root.get("outputs")) or _text(last.get("outputs"))
+        tools = [{"name": run.get("name") or "tool", "arguments": run.get("inputs") or {}}
+                 for run in runs if run.get("run_type") == "tool"]
+        requested = [call for run in llms for call in _requested(run.get("outputs"))]
         traces.append(_trace(root.get("name"), {"format": "langsmith", "trace_id": trace_id}, root.get("inputs"), reply,
-                             _raw_messages(last.get("inputs")) + _raw_messages(last.get("outputs")), thread))
+                             _raw_messages(last.get("inputs")) + _raw_messages(last.get("outputs")), thread,
+                             tools, requested))
     return traces
 
 
