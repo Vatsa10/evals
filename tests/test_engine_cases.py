@@ -174,3 +174,9 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual((broken["status"], broken["score"], broken["reason"]),
                          ("error", None, "ValueError: contains requires string evidence"))
         self.assertEqual(ok["status"], "passed")
+
+    def test_missing_evidence_verdict_has_no_score_and_names_pointer(self):
+        report = run_suite(self.recorded(graders=[{"type": "equals", "path": "/state/done", "expected": True}]), self.root)
+        verdict = report["trials"][0]["graders"][0]
+        self.assertEqual((verdict["status"], verdict["score"]), ("missing_evidence", None))
+        self.assertIn("/state/done", verdict["reason"])
