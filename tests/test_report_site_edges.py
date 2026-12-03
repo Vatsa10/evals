@@ -1,0 +1,33 @@
+from pathlib import Path
+import tempfile
+import unittest
+
+from evals.engine import run_suite
+from evals.report_site import build_report_site, build_snapshot, public_summary, verify_snapshot
+from evals.reporting import content_hash
+
+
+class ReportSiteEdgeTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        (self.root / "app.py").write_text('def evaluate(request):\n    return {"output": "correct"}\n')
+
+    def suite(self, output="correct"):
+        return {"schema_version": 1, "name": "application", "mode": "recorded",
+                "cases": [{"id": "answer", "input": "question", "observation": {"output": output},
+                           "graders": [{"type": "equals", "expected": "correct"}]}]}
+
+    def live_report(self):
+        suite = self.suite()
+        suite.update(mode="live", target={"type": "python", "path": "app.py"})
+        del suite["cases"][0]["observation"]
+        return run_suite(suite, self.root, target_invoker=lambda p: {"output": "correct"})
+
+    def test_verify_rejects_malformed_snapshots(self):
+        good = build_snapshot(run_suite(self.suite(), self.root))
+        for snapshot in ([], dict(good, schema_version=2), {k: v for k, v in good.items() if k != "version"},
+                         dict(good, version=1)):
+            with self.subTest(snapshot=type(snapshot).__name__), self.assertRaisesRegex(ValueError, "Invalid report snapshot"):
+                verify_snapshot(snapshot)
