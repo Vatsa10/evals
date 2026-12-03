@@ -177,6 +177,11 @@ def main(argv=None):
     ingest.add_argument("trace", type=Path)
     ingest.add_argument("--policy", type=Path)
     ingest.add_argument("--store", type=Path)
+    imports = commands.add_parser("import-traces", help="Record traces from an OpenTelemetry, Langfuse or LangSmith export file")
+    imports.add_argument("file", type=Path)
+    imports.add_argument("--format", choices=("otel", "langfuse", "langsmith"), required=True)
+    imports.add_argument("--policy", type=Path)
+    imports.add_argument("--store", type=Path)
     serve = commands.add_parser("serve", help="Serve a local monitoring and trace-ingestion JSON API")
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--policy", type=Path)
@@ -451,6 +456,22 @@ def main(argv=None):
             if receipt["run_id"]:
                 result = Store(args.store).get("runs", receipt["run_id"])
                 return int(result["summary"]["failed"] > 0 or result["summary"]["error"] > 0)
+        elif args.command == "import-traces":
+            from evals.importers import import_traces
+            policy, root = load_policy(args.policy) if args.policy else (None, None)
+            result = import_traces(args.file, args.format, Store(args.store), policy, root)
+            print(f"Imported {len(result['traces'])} traces from {args.file} ({args.format}); "
+                  f"{len(result['errored'])} errored; {len(result['incomplete'])} incomplete captures (cannot become tests).")
+            if policy:
+                print(f"{len(result['failed'])} broke a policy rule" + (":" if result["failed"] else "."))
+                for trace_id in result["failed"][:10]:
+                    print(f"  - {trace_id}")
+            print("See why: evals history --kind alerts")
+            candidates = result["failed"] or result["errored"]
+            if candidates:
+                print(f"Fix one: evals catch {candidates[0]} --policy {args.policy or '<policy.json>'} "
+                      "--target <suite.json> --track <app.py>")
+            return int(bool(result["failed"]))
         elif args.command == "serve":
             from evals.server import make_server
             policy, root = load_policy(args.policy) if args.policy else (None, None)
