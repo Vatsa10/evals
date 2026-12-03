@@ -94,3 +94,9 @@ class EngineCaseTests(unittest.TestCase):
     def test_rejects_case_with_only_advisory_graders(self):
         suite = self.recorded(graders=[{"type": "equals", "expected": "answer", "advisory": True}])
         self.assertInvalid(suite, "at least one non-advisory grader")
+
+    def test_rejects_missing_graders_and_unknown_grader_type(self):
+        suite = self.recorded()
+        del suite["cases"][0]["graders"]
+        self.assertInvalid(suite, "must have at least one grader")
+        self.assertInvalid(self.recorded(graders=[{"type": "vibes"}]), "Unknown grader type")
