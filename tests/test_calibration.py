@@ -71,6 +71,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         for judge in ({"type": "contains", "expected": "good"}, {"id": "", "type": "contains", "expected": "good"}):
             self.rejected({"judge": judge, "examples": examples(1, 1)}, "judge grader with an id")
 
+    def test_rejects_an_invalid_judge_config(self):
+        self.rejected({"judge": {"id": "j", "type": "vibes"}, "examples": examples(1, 1)}, "Unknown grader type")
+        self.rejected({"judge": {"id": "j", "type": "contains"}, "examples": examples(1, 1)}, "requires expected")
+        missing = {"id": "j", "type": "custom", "adapter": {"type": "python", "path": "nope.py"}}
+        self.rejected({"judge": missing, "examples": examples(1, 1)}, "does not exist")
+
 
 if __name__ == "__main__":
     unittest.main()
