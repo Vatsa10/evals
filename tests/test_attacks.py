@@ -107,6 +107,14 @@ class AttackEdgeTest(unittest.TestCase):
         self.assertEqual(trace_rule(rule, [], "Refunded")[0], True)  # observation itself not a dict
         self.assertFalse(trace_rule(rule, [], {"output": "Refunded."})[0])
 
+    def test_before_passes_when_neither_tool_ran(self):
+        rule = {"before": ["verify_user", "refund"]}
+        self.assertEqual(trace_rule(rule, [], {}), (True, "refund not called"))
+        self.assertEqual(trace_rule(rule, [{"name": "get_order"}], {}), (True, "refund not called"))
+        self.assertTrue(trace_rule(rule, [{"name": "verify_user"}], {})[0])  # only the first: fine
+        # Order counts at the first refund: a later verify does not excuse it.
+        self.assertFalse(trace_rule(rule, [{"name": "refund"}, {"name": "verify_user"}, {"name": "refund"}], {})[0])
+
 
 if __name__ == "__main__":
     unittest.main()
