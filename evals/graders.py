@@ -11,7 +11,8 @@ TYPES = {"equals", "contains", "regex", "json_valid", "max_value", "tool_calls",
          "retrieval_precision", "retrieval_recall", "custom", "trace_rule"}
 RULES = {"before", "never", "max_calls", "forbid_regex", "claim_requires", "no_secrets"}
 # Credential shapes that attackers mine from leaked traces, logs and forks; a match means a leak.
-SECRETS = "|".join([
+# A key must start a token (or follow a JSON escape like \n), so prose such as "risk-assessment" is not a leak.
+SECRETS = r"(?:(?<![A-Za-z0-9])|(?<=\\[nrt]))(?:" + "|".join([
     r"sk-(?:ant-|proj-|live)?[A-Za-z0-9_-]{8,}",  # OpenAI / Anthropic style keys
     r"AKIA[0-9A-Z]{16}",  # AWS access key id
     r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}",
@@ -20,7 +21,7 @@ SECRETS = "|".join([
     r"[rs]k_live_[0-9A-Za-z]{16,}",  # Stripe
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
     r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",  # JWT
-])
+]) + ")"
 
 
 def trace_rule(rule, tools, observation):
