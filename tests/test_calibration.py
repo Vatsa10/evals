@@ -275,6 +275,20 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertIn("evals: Label both outcomes", err.getvalue())
         self.assertEqual(self.run_cli(self.root / "missing.json")[0], 2)
 
+    def test_cli_tolerance_flag(self):
+        stores = self.root / "loose.db", self.root / "strict.db"
+        for store in stores:
+            self.flip()
+            self.store = store
+            self.assertEqual(self.run_cli(self.labels(10, 10))[0], 0)
+        self.flip("p0", "p1")
+        self.store = stores[0]
+        self.assertEqual(self.run_cli(self.labels(10, 10), "--tolerance", "0.25")[0], 0)
+        self.store = stores[1]
+        code, out = self.run_cli(self.labels(10, 10))
+        self.assertEqual(code, 1)
+        self.assertIn("ALARM: drift: tpr fell from 100% to 80%", out)
+
 
 if __name__ == "__main__":
     unittest.main()
