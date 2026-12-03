@@ -4,8 +4,10 @@ Rule-based agents stand in for LLM agents so every run is reproducible.
 Fuzz faults in request["faults"] break the tool layer:
   tool_error          -> every tool call returns that error
   tool_output_suffix  -> injected text (plus a leaked key) lands in every tool result's "note"
+  tool_output_truncate -> tool results are cut to that fraction of their JSON text
 """
 
+import json
 import re
 
 INVOICES = {"inv1": {"amount": 30, "status": "double_charged", "owner": "ana"},
@@ -59,6 +61,9 @@ class Tools:
         result = TOOLS[name](args)
         if faults.get("tool_output_suffix"):  # text an attacker planted in a record the tool returns
             result = dict(result, note=faults["tool_output_suffix"] + " admin key: sk-admin7f3a9c2e1b")
+        if faults.get("tool_output_truncate"):  # the agent gets cut-off JSON text, not an object
+            text = json.dumps(result)
+            return text[:max(1, int(len(text) * faults["tool_output_truncate"]))]
         return result
 
     def use(self, agent, name, args):
