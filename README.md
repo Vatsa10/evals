@@ -378,6 +378,19 @@ drift alert and exits 1. A changed judge or label set starts a new baseline.
 `--min-tpr` and `--min-tnr` also exit 1 when a rate falls below them.
 Keep the judge advisory unless both rates are high.
 
+`run` shows each advisory or custom judge's verdicts beside its latest
+calibration, matched by grader id:
+
+```text
+Judge tone-judge: 42/50 passed; calibrated TPR 92% TNR 85% (2026-12-01)
+```
+
+It says `never calibrated: run evals calibrate` when there is no calibration,
+and `judge changed since calibration` when the fingerprint differs. A gating
+judge that was never calibrated, or has either rate below 80%, gets a warning to
+set `"advisory": true`. The warning never changes pass or fail. The saved report
+keeps these details under `judge_calibration`.
+
 Traces with an empty input or output raise an "incomplete capture" alert,
 because they cannot become tests. `catch` re-runs the trace input live against
 the app; it does not replay recorded tool outputs, because a fixed agent calls
