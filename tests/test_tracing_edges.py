@@ -71,5 +71,17 @@ class TracingEdgeTests(unittest.TestCase):
         self.assertEqual(record["input"], {"query": "x"})
         self.assertEqual(record["output"], ["doc", "doc"])
 
+    def test_outermost_observe_merges_dict_result_into_observation(self):
+        @observe(store=self.store)
+        def answer(question):
+            return {"output": "yes", "state": {"done": True}}
+
+        answer("q")
+        [saved] = self.store.list("traces")
+        self.assertEqual(saved["name"], "answer")
+        self.assertEqual(saved["input"], {"question": "q"})
+        self.assertEqual(saved["observation"]["state"], {"done": True})
+        self.assertEqual(saved["observation"]["output"], "yes")
+
 if __name__ == "__main__":
     unittest.main()
