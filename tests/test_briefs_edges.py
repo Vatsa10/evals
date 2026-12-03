@@ -103,3 +103,11 @@ class BriefEdgeTests(unittest.TestCase):
         self.assertEqual(kept["project_root"], "app")
         replaced = create(self.root / "replaced.json", answers={"project_root": "app"}, project_root=self.root)
         self.assertEqual(replaced["project_root"], ".")
+
+    def test_load_rejects_missing_project_root(self):
+        create(self.path, answers={"project_root": "missing"})
+        with self.assertRaisesRegex(ValueError, "project_root is not an existing directory"):
+            load(self.path)
+        with self.assertRaisesRegex(ValueError, "project_root is not an existing directory"):
+            update(self.path, {"goal": "Anything"})
+        self.assertIsNone(read_json(self.path)["goal"])
