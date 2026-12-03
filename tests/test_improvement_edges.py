@@ -119,3 +119,15 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "contract changed"):
             finish(session)
         self.assertFalse((session / "decision.json").exists())
+
+    def test_command_grader_script_is_locked(self):
+        judge = self.root / "judge.py"
+        judge.write_text('import json, sys\njson.load(sys.stdin)\nprint(json.dumps({"score": 0, "reason": "strict"}))\n')
+        self.suite["cases"][0]["graders"] = [{"id": "judge", "type": "custom",
+                                              "adapter": {"type": "command", "argv": ["{python}", "judge.py"]}}]
+        self.write_suite(self.suite)
+        session = self.begin()
+        self.assertIn(str(judge), load_session(session)[1]["locked_files"])
+        judge.write_text('print(\'{"score": 1, "reason": "lenient"}\')\n')
+        with self.assertRaisesRegex(ValueError, "contract changed.*judge.py"):
+            check(session, hypothesis="Loosen the judge")
