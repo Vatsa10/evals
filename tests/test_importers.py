@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 
-from evals.importers import otel_attribute
+from evals.importers import from_otel, otel_attribute
 
 FIXTURES = Path(__file__).parent / "fixtures" / "traces"
 
@@ -14,3 +14,15 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(otel_attribute(flat, "output"), [{"role": "assistant", "content": "hi"}])
         self.assertEqual(otel_attribute({"session.id": "c1"}, "conversation"), "c1")
         self.assertIsNone(otel_attribute({"gen_ai.prompt_tokens": 3}, "input"))
+
+    def test_otel_groups_spans_by_trace_and_reads_messages(self):
+        traces = {t["source"]["trace_id"][:4]: t for t in from_otel(FIXTURES / "otel.json")}
+        self.assertEqual(len(traces), 4)
+        agent = traces["5b8e"]
+        self.assertEqual((agent["name"], agent["thread_id"], agent["input"]),
+                         ("invoke_agent support-bot", "conv-42", "Where is order 1234?"))
+        self.assertEqual(agent["observation"]["output"], "Order 1234 shipped yesterday.")
+        legacy = traces["0af7"]
+        self.assertEqual((legacy["input"], legacy["thread_id"]), ("Cancel my subscription", "conv-7"))
+        self.assertEqual(legacy["observation"]["messages"][0], {"role": "system", "content": "You are a billing assistant."})
+        self.assertEqual((traces["9c1e"]["input"], traces["9c1e"]["observation"]), (None, {}))
