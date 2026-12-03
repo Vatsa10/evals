@@ -43,5 +43,8 @@ class ServerEdgeTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(self.request("GET", path), (404, {"error": "Not found"}))
 
+    def test_missing_record_is_not_found(self):
+        self.assertEqual(self.request("GET", "/api/traces/missing"), (404, {"error": "Not found"}))
+
 if __name__ == "__main__":
     unittest.main()
