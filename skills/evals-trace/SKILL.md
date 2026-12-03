@@ -12,3 +12,6 @@ The requested mode is **trace**. Preserve that scope when collecting missing
 requirements and executing the workflow.
 Do not ask again for facts already supplied. Do not run target calls or make
 application edits while critical intake questions are unanswered.
+To turn a failing trace into a regression case, use `catch`; ask before its
+improve session changes application files. Use `calibrate` to check an online
+LLM judge against human labels.
