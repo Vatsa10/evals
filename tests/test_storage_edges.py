@@ -84,5 +84,12 @@ class StoreEdgeTests(unittest.TestCase):
     def test_counts_on_empty_database_lists_every_kind(self):
         self.assertEqual(self.store.counts(), {"alerts": 0, "calibrations": 0, "runs": 0, "traces": 0})
 
+    def test_store_path_comes_from_evals_store_environment_variable(self):
+        target = self.root / "nested" / "env.db"
+        with mock.patch.dict(os.environ, {"EVALS_STORE": str(target)}):
+            store = Store()
+        self.assertEqual(store.path, target.resolve())
+        self.assertTrue(target.is_file())
+
 if __name__ == "__main__":
     unittest.main()
