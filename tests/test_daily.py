@@ -206,6 +206,19 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual([c["id"] for c in load_suite(self.root / "immune.json")[0]["cases"]],
                          ["greeting", "second", "third"])
 
+    def test_remember_writes_relative_paths_for_target_and_custom_graders(self):
+        (self.root / "judge.py").write_text('def evaluate(r):\n    return {"score": 1.0, "reason": "ok"}\n')
+        judged = dict(CASE, graders=[*CASE["graders"], {"id": "judge", "type": "custom",
+                                                       "adapter": {"type": "python", "path": "judge.py"}}])
+        self.write("suite.json", dict(SUITE, cases=[judged]))
+        fuzz(self.suite, self.root / "work" / "fuzzed.json", ("injection",))  # fuzz makes every path absolute
+        fuzzed, froot = load_suite(self.root / "work" / "fuzzed.json")
+        self.assertTrue(Path(fuzzed["target"]["path"]).is_absolute())
+        remember(fuzzed, froot, fuzzed["cases"], self.root / "guard" / "immune.json")
+        immune = json.loads((self.root / "guard" / "immune.json").read_text())
+        self.assertEqual(immune["target"]["path"], os.path.join("..", "app.py"))
+        self.assertEqual(immune["cases"][0]["graders"][2]["adapter"]["path"], os.path.join("..", "judge.py"))
+
 
 if __name__ == "__main__":
     unittest.main()
