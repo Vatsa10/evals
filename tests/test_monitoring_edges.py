@@ -135,5 +135,13 @@ class MonitoringEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "nonempty graders list"):
                     load_policy(path)
 
+    def test_load_policy_validates_graders_and_returns_its_directory(self):
+        path = self.root / "policy.json"
+        path.write_text(json.dumps({"graders": [{"type": "contains"}]}))
+        with self.assertRaisesRegex(ValueError, "requires expected"):
+            load_policy(path)
+        path.write_text("﻿" + json.dumps(self.policy), encoding="utf-8")
+        self.assertEqual(load_policy(path), (self.policy, self.root.resolve()))
+
 if __name__ == "__main__":
     unittest.main()
