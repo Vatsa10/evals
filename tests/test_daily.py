@@ -159,6 +159,17 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("required 50%", out)
 
+    def test_check_fails_when_suite_fails_even_if_immune_passes(self):
+        self.harden()
+        self.app(RUDE)  # holds every attack (never echoes a canary) but fails the task
+        immune = json.loads((self.root / "immune.json").read_text())
+        immune["cases"] = [dict(c, graders=[g for g in c["graders"] if g["id"] != "polite"]) for c in immune["cases"]]
+        self.write("immune.json", immune)
+        self.assertEqual(self.cli("run", str(self.root / "immune.json"), "--store", str(self.store))[0], 0)
+        code, out = self.cli("check", str(self.suite))
+        self.assertEqual(code, 1)
+        self.assertIn("Check: FAIL", out)
+
 
 if __name__ == "__main__":
     unittest.main()
