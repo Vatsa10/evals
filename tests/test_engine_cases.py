@@ -163,3 +163,14 @@ class EngineCaseTests(unittest.TestCase):
         run_suite(suite, self.root, target_invoker=lambda p: payloads.append(p) or {"output": "answer"})
         self.assertEqual(payloads, [{"case_id": "case", "trial": 1, "input": "question", "context": {"user": "u1"},
                                      "faults": [{"tool": "search", "error": "timeout"}]}])
+
+    def test_grader_exception_is_grader_error_not_trial_crash(self):
+        graders = [{"type": "contains", "path": "/usage/tokens", "expected": "1"}, {"type": "equals", "expected": "answer"}]
+        report = run_suite(self.recorded({"output": "answer", "usage": {"tokens": 5}}, graders), self.root)
+        trial = report["trials"][0]
+        self.assertEqual(trial["status"], "error")
+        self.assertNotIn("error", trial)
+        broken, ok = trial["graders"]
+        self.assertEqual((broken["status"], broken["score"], broken["reason"]),
+                         ("error", None, "ValueError: contains requires string evidence"))
+        self.assertEqual(ok["status"], "passed")
