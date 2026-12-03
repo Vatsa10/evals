@@ -142,3 +142,10 @@ class ImprovementEdgeTests(unittest.TestCase):
         self.assertEqual(self.cli("improve", "check", session, "--hypothesis", "Rerun again"), 1)
         self.assertEqual(self.cli("improve", "check", session, "--hypothesis", "Over budget"), 2)
         self.assertEqual(len(load_session(session)[1]["attempts"]), 2)
+
+    def test_blank_hypothesis_does_not_spend_an_attempt(self):
+        session = self.begin(max_attempts=1)
+        for hypothesis in ("", "   ", None):
+            with self.subTest(hypothesis=hypothesis), self.assertRaisesRegex(ValueError, "Describe the change"):
+                check(session, hypothesis=hypothesis)
+        self.assertEqual(load_session(session)[1]["attempts"], [])
