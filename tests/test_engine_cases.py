@@ -117,3 +117,12 @@ class EngineCaseTests(unittest.TestCase):
             with self.subTest(messages=messages), self.assertRaisesRegex(ValueError, "string role and content"):
                 validate_observation({"messages": messages})
         validate_observation({"messages": [{"role": "user", "content": "hi"}]})
+
+    def test_observation_rejects_non_list_evidence_and_non_string_output(self):
+        for key in ("tools", "retrieval_context", "messages", "trace"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, f"Observation {key} must be a list"):
+                validate_observation({key: {}})
+        with self.assertRaisesRegex(ValueError, "output must be a string"):
+            validate_observation({"output": 1})
+        with self.assertRaisesRegex(ValueError, "JSON object"):
+            validate_observation(["output"])
