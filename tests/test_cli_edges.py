@@ -62,6 +62,15 @@ class CliEdgeTests(unittest.TestCase):
         result["trials"][1] = trial("b", "passed", [ok])
         self.assertNotIn("Coverage", reliability(result))
 
+    def test_advisory_errors_never_lower_coverage(self):
+        graders = [{"id": "gate", "status": "passed"}, {"id": "j1", "status": "passed", "advisory": True},
+                   {"id": "j2", "status": "error", "advisory": True}]
+        result = {"cases": [{"id": "a", "trials": 1, "passed": 1, "all_trials_passed": True, "category": "general"}],
+                  "trials": [{"case_id": "a", "trial": 1, "status": "passed", "graders": graders}]}
+        text = reliability(result)
+        self.assertIn("Advisory (not gating): 1/2 judge verdicts passed", text)
+        self.assertNotIn("Coverage", text)
+
 
 if __name__ == "__main__":
     unittest.main()
