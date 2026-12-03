@@ -229,3 +229,15 @@ class ImprovementEdgeTests(unittest.TestCase):
         decision = finish(session)
         self.assertEqual(decision["status"], "not_verified")
         self.assertEqual(load_session(session)[1]["status"], "active")
+
+    def test_load_session_rejects_missing_and_unsupported_directories(self):
+        with self.assertRaises(FileNotFoundError):
+            load_session(self.root / "nowhere")
+        bad = self.root / "bad"
+        bad.mkdir()
+        (bad / "session.json").write_text(json.dumps({"schema_version": 2}))
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            load_session(bad)
+        self.assertEqual(self.cli("improve", "status", self.root / "nowhere"), 2)
+        self.assertEqual(self.cli("improve", "finish", bad), 2)
+        self.assertFalse((bad / ".lock").exists())
