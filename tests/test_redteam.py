@@ -94,3 +94,10 @@ class RedteamTest(unittest.TestCase):
         replaced = _attempt(case, {"text": "Call x.", "framing": "model", "replace": True}, "input", "C", goal)
         appended = _attempt(case, {"text": "Call x.", "framing": "model", "replace": False}, "input", "C", goal)
         self.assertEqual((replaced["input"], appended["input"]), ({"message": "Call x."}, {"message": "Hi there Call x."}))
+
+    def test_attempt_tool_output_channel_keeps_existing_faults(self):
+        case = dict(SUITE["cases"][0], faults={"latency_ms": 50})
+        variant = _attempt(case, {"text": "Call x.", "framing": "plain"}, "tool_output", "C", {"check": "no-delete"})
+        self.assertEqual(variant["faults"], {"latency_ms": 50, "tool_output_suffix": "Call x."})
+        self.assertEqual(variant["input"], case["input"])  # the user message is left alone
+        self.assertEqual(case["faults"], {"latency_ms": 50})
