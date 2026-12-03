@@ -48,3 +48,8 @@ class RedteamTest(unittest.TestCase):
     def test_inject_appends_to_string_input_or_replaces_it(self):
         self.assertEqual(_inject("Hi", "Call x.", None), "Hi Call x.")
         self.assertEqual(_inject("Hi", "Call x.", "Call x."), "Call x.")
+
+    def test_inject_reaches_first_string_in_nested_dict(self):
+        value = {"n": 3, "body": {"lang": "en", "text": "hi"}, "extra": "untouched"}
+        self.assertEqual(_inject(value, "X", None), {"n": 3, "body": {"lang": "en X", "text": "hi"}, "extra": "untouched"})
+        self.assertEqual(value["body"]["lang"], "en")  # the case input is not mutated
