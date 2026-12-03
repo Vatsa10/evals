@@ -247,3 +247,13 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual(comparison["improvements"], [{"id": "case", "baseline": 0.0, "candidate": 1.0, "delta": 1.0}])
         self.assertEqual(comparison["metric_improvements"][0]["score_delta"], 1.0)
         self.assertEqual(comparison["metric_regressions"], [])
+
+    def test_compare_flags_metric_regression_without_status_change(self):
+        graders = [{"type": "retrieval_recall", "expected": ["a", "b"], "threshold": 0.5}]
+        before = run_suite(self.recorded({"retrieval_context": [{"id": "a"}, {"id": "b"}]}, graders), self.root)
+        after = run_suite(self.recorded({"retrieval_context": [{"id": "a"}]}, graders), self.root)
+        comparison = compare_reports(before, after)
+        self.assertEqual(comparison["regressions"], [])
+        metric, = comparison["metric_regressions"]
+        self.assertEqual((metric["baseline_score"], metric["candidate_score"], metric["score_delta"], metric["pass_rate_delta"]),
+                         (1.0, 0.5, -0.5, 0.0))
