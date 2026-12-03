@@ -48,3 +48,12 @@ class ReportSiteEdgeTests(unittest.TestCase):
         snapshot = build_snapshot(run_suite(self.suite(), self.root))
         self.assertIsNone(snapshot["comparison"])
         self.assertEqual(list(snapshot["runs"]), ["candidate"])
+
+    def test_full_dataset_comparison_is_verification_eligible_only_when_live(self):
+        recorded = build_snapshot(run_suite(self.suite("wrong"), self.root), run_suite(self.suite(), self.root))
+        self.assertEqual(recorded["comparison"]["scope"], "full_dataset")
+        self.assertFalse(recorded["comparison"]["verification_eligible"])
+        self.assertEqual(recorded["comparison"]["regressions"][0]["id"], "answer")
+        live = build_snapshot(self.live_report(), self.live_report())
+        self.assertTrue(live["comparison"]["verification_eligible"])
+        self.assertEqual(live["comparison"]["shared_cases"], ["answer"])
