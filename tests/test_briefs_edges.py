@@ -96,3 +96,10 @@ class BriefEdgeTests(unittest.TestCase):
         self.assertEqual(load(self.path)[1], self.root)
         other = self.root / "other.json"
         self.assertEqual(create(other, answers={"goal": "Known"})["project_root"], ".")
+
+    def test_answered_project_root_is_kept_unless_an_argument_overrides_it(self):
+        (self.root / "app").mkdir()
+        kept = create(self.root / "kept.json", answers={"project_root": "app"})
+        self.assertEqual(kept["project_root"], "app")
+        replaced = create(self.root / "replaced.json", answers={"project_root": "app"}, project_root=self.root)
+        self.assertEqual(replaced["project_root"], ".")
