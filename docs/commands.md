@@ -193,9 +193,8 @@ evals calibrate labels.json --min-tpr 0.9 --min-tnr 0.9 --tolerance 0.1
 | `calibrate` | Measures a judge against human pass/fail labels and stores the result. Exits 1 on drift or a rate below `--min-tpr`/`--min-tnr` |
 
 `--mutation` is repeatable; the default is every variant. Use `evals history
---kind calibrations` to list past calibrations. See [From a production failure
-to a proven fix](../README.md#from-a-production-failure-to-a-proven-fix) for
-variants, trace rules and the labels format.
+--kind calibrations` to list past calibrations. See [attacks](attacks.md) for
+variants and trace rules, and [judges](judges.md) for the labels format.
 
 ## Verification
 
