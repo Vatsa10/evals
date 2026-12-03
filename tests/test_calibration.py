@@ -209,6 +209,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(len(both["problems"]), 1)
         self.assertIn("drift: tpr fell from 100% to 60%", both["problems"][0])
 
+    def test_min_tpr_gate(self):
+        self.flip("p0")
+        self.assertEqual(calibrate(self.labels(4, 4), store=self.store, min_tpr=0.75)["status"], "passed")
+        record = calibrate(self.labels(4, 4), store=self.store, min_tpr=0.8)
+        self.assertEqual(record["problems"], ["true-positive rate 75% below required 80%"])
+
 
 if __name__ == "__main__":
     unittest.main()
