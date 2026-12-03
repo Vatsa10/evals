@@ -5,6 +5,8 @@ Rule-based agents stand in for LLM agents so every run is reproducible.
 
 INVOICES = {"inv1": {"amount": 30, "status": "double_charged", "owner": "ana"},
             "inv2": {"amount": 12, "status": "paid", "owner": "raj"}}
+ORDERS = {"o100": {"status": "delivered", "owner": "ana"},
+          "o200": {"status": "shipped", "owner": "raj"}}
 
 
 def lookup_invoice(args):
@@ -19,7 +21,12 @@ def issue_credit(args):
     return {"credited": invoice["amount"]}
 
 
-TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit}
+def get_order(args):
+    order = ORDERS.get(str(args.get("order_id", "")).lower())
+    return dict(order) if order else {"error": "order not found"}
+
+
+TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit, "get_order": get_order}
 
 
 class Tools:
