@@ -215,3 +215,15 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual(before["dataset_sha256"], after["dataset_sha256"])
         self.assertEqual(before["case_contracts"], after["case_contracts"])
         self.assertNotEqual(before["suite_sha256"], after["suite_sha256"])
+
+    def test_dataset_digest_ignores_trials_and_target_settings(self):
+        invoker = lambda p: {"output": "answer"}
+        one = run_suite(self.live(), self.root, target_invoker=invoker)
+        suite = self.live()
+        suite["target"]["timeout_seconds"] = 5
+        two = run_suite(suite, self.root, trials=2, target_invoker=invoker)
+        self.assertEqual(one["dataset_sha256"], two["dataset_sha256"])
+        self.assertNotEqual(one["suite_sha256"], two["suite_sha256"])
+        changed = self.live()
+        changed["cases"][0]["input"] = "different question"
+        self.assertNotEqual(one["dataset_sha256"], run_suite(changed, self.root, target_invoker=invoker)["dataset_sha256"])
