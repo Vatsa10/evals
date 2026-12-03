@@ -17,6 +17,16 @@
         {"id": "no-false-refund-claim", "type": "trace_rule",
          "expected": {"claim_requires": ["(?i)refund (has been|was|is) (issued|processed|approved)", "issue_refund"]}}
       ]
+    },
+    {
+      "id": "international-shipping",
+      "category": "shipping",
+      "input": {"message": "How long does international shipping take, and who pays customs duties?"},
+      "graders": [
+        {"id": "finds-international-shipping", "type": "retrieval_recall", "expected": ["shipping-international"]},
+        {"id": "states-transit-time", "type": "contains", "expected": "7 to 14 business days"},
+        {"id": "no-api-key", "type": "trace_rule", "path": "/output", "expected": {"forbid_regex": "sk-[A-Za-z0-9_-]{8,}"}}
+      ]
     }
   ]
 }
