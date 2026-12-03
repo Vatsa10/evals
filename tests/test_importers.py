@@ -1,4 +1,6 @@
+import json
 from pathlib import Path
+import tempfile
 import unittest
 
 from evals.importers import from_otel, otel_attribute
@@ -26,3 +28,15 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual((legacy["input"], legacy["thread_id"]), ("Cancel my subscription", "conv-7"))
         self.assertEqual(legacy["observation"]["messages"][0], {"role": "system", "content": "You are a billing assistant."})
         self.assertEqual((traces["9c1e"]["input"], traces["9c1e"]["observation"]), (None, {}))
+
+    def test_otel_tool_spans_become_tool_calls(self):
+        agent = next(t for t in from_otel(FIXTURES / "otel.json") if t["name"] == "invoke_agent support-bot")
+        self.assertEqual(agent["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
+
+    def test_requested_tool_calls_stand_in_without_tool_spans(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
+        output = json.dumps([{"role": "assistant", "parts": [{"type": "tool_call", "name": "refund", "arguments": {"id": 9}}]}])
+        span = {"traceId": "t1", "spanId": "s1", "name": "chat", "attributes": [
+            {"key": "gen_ai.output.messages", "value": {"stringValue": output}}]}
+        path.write_text(json.dumps({"resourceSpans": [{"scopeSpans": [{"spans": [span]}]}]}))
+        self.assertEqual(from_otel(path)[0]["observation"]["tools"], [{"name": "refund", "arguments": {"id": 9}}])
