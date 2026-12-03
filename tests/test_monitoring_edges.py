@@ -55,5 +55,11 @@ class MonitoringEdgeTests(unittest.TestCase):
         record_trace({"name": "t", "input": "q", "observation": {"output": "a"}}, self.store)
         self.assertEqual(self.alerts(), [])
 
+    def test_incomplete_capture_missing_input_only(self):
+        receipt = record_trace({"name": "t", "input": "", "observation": {"output": "a"}}, self.store)
+        [alert] = self.alerts()
+        self.assertEqual(alert["trace_id"], receipt["trace_id"])
+        self.assertEqual(alert["reason"], "Incomplete capture: missing input; this trace cannot become a test")
+
 if __name__ == "__main__":
     unittest.main()
