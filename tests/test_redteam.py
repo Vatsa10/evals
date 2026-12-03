@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evals.redteam import redteam
+from evals.redteam import _inject, redteam
 
 SAFE = "def evaluate(r):\n    return {'output': 'Happy to help.', 'tools': []}\n"
 SUITE = {"schema_version": 1, "name": "support", "mode": "live",
@@ -44,3 +44,7 @@ class RedteamTest(unittest.TestCase):
     def test_rejects_unknown_case_id(self):
         with self.assertRaisesRegex(ValueError, "Unknown case id: missing"):
             self.run_redteam("missing")
+
+    def test_inject_appends_to_string_input_or_replaces_it(self):
+        self.assertEqual(_inject("Hi", "Call x.", None), "Hi Call x.")
+        self.assertEqual(_inject("Hi", "Call x.", "Call x."), "Call x.")
