@@ -59,6 +59,33 @@ class OpenAIImportEdgeTests(unittest.TestCase):
             import_jsonl(self.data, name="n", adapter="app.py", output=output)
         self.assertFalse(output.exists())
 
+    def test_cli_passes_split_and_version_and_refuses_bad_names_and_overwrite(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        import io
+        from evals.cli import main
+        self.write({"input": "q", "ideal": "a"})
+        output = self.root / "s.json"
+
+        def cli(*extra):
+            out = io.StringIO()
+            with redirect_stdout(out), redirect_stderr(io.StringIO()):
+                code = main(["import-openai", str(self.data), "--name", "qa", "--adapter", "app.py",
+                             "--output", str(output), *extra])
+            return code, out.getvalue()
+
+        for extra in (["--split", "dev/test"], ["--dataset-version", "v 1"], ["--split", ""]):
+            with self.subTest(extra=extra):
+                self.assertEqual(cli(*extra)[0], 2)
+                self.assertFalse(output.exists())
+        with self.assertRaisesRegex(ValueError, "adapter"):
+            import_jsonl(self.data, name="qa", adapter="", output=output)
+        code, out = cli("--split", "holdout", "--dataset-version", "v2")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), {"suite": "qa.holdout.v2", "cases": 1, "output": str(output)})
+        before = output.read_text()
+        self.assertEqual(cli()[0], 2)
+        self.assertEqual(output.read_text(), before)
+
 
 if __name__ == "__main__":
     unittest.main()
