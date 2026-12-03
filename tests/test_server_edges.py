@@ -61,5 +61,11 @@ class ServerEdgeTests(unittest.TestCase):
         self.assertEqual([item["thread_id"] for item in body["items"]], ["a"])
         self.assertEqual(len(self.request("GET", "/api/traces?thread_id=a")[1]["items"]), 2)
 
+    def test_get_created_trace_by_id(self):
+        status, receipt = self.post(json.dumps({"name": "t", "input": "q", "observation": {"output": "x"}}))
+        self.assertEqual((status, receipt["run_id"]), (201, None))
+        status, record = self.request("GET", f"/api/traces/{receipt['trace_id']}")
+        self.assertEqual((status, record["name"]), (200, "t"))
+
 if __name__ == "__main__":
     unittest.main()
