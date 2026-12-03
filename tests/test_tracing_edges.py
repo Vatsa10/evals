@@ -23,5 +23,17 @@ class TracingEdgeTests(unittest.TestCase):
             with span("orphan"):
                 pass
 
+    def test_failed_tool_span_records_error_and_missing_result(self):
+        with self.assertRaises(KeyError):
+            with trace("t", input="q", store=self.store) as request:
+                with span("lookup", kind="tool", input={"id": 1}):
+                    raise KeyError("id")
+        saved = self.store.get("traces", request.receipt["trace_id"])
+        self.assertEqual(saved["spans"][0]["status"], "error")
+        self.assertEqual(saved["spans"][0]["error"], "KeyError: 'id'")
+        self.assertEqual(saved["observation"]["tools"],
+                         [{"name": "lookup", "arguments": {"id": 1}, "result": None, "status": "error"}])
+        self.assertEqual(saved["error"], "KeyError: 'id'")
+
 if __name__ == "__main__":
     unittest.main()
