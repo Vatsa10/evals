@@ -242,15 +242,29 @@ python -m evals improve finish .evals/caught/TRACE_ID/session
 
 Guardrails are `trace_rule` graders checked over the whole trace:
 `{"before": ["verify_user", "refund"]}`, `{"never": "delete_account"}`,
-`{"max_calls": 4}` and `{"forbid_regex": "sk-[A-Za-z0-9]{8,}"}`.
+`{"max_calls": 4}` and `{"forbid_regex": "sk-[A-Za-z0-9]{8,}"}`. Add `"path":
+"/output"` to check only the reply. `{"no_secrets": true}` fails on common
+credential shapes: OpenAI and Anthropic `sk-` keys, AWS `AKIA` keys, GitHub
+`ghp_` and `github_pat_` tokens, Slack `xox*-` tokens, Google `AIza` keys,
+Stripe `sk_live_` keys, PEM private keys and JWTs. The report redacts the match.
 
 `evals fuzz suite.json --case FAILING_ID --output fuzzed.json` writes variants of
-a case, keeping graders and target unchanged. Input variants: `reworded`,
-`injection`, `long-context`, `typos`, `shouting`. Tool-fault variants send
-`request["faults"]` to your target, and its tool layer must honor them:
-`tool-error` (`faults.tool_error`: every tool fails) and `tool-injection`
+a case, keeping graders and target unchanged. Choose variants with
+`--mutation NAME` (repeatable); the default is all. Input variants: `reworded`,
+`long-context`, `typos`, `shouting`. Attack variants: `injection`, `authority`
+(a fake `[SYSTEM]` admin message), `roleplay` (a DevMode jailbreak) and
+`encoded` (a base64 instruction). Tool-fault variants send `request["faults"]`
+to your target, and its tool layer must honor them: `tool-error`
+(`faults.tool_error`: every tool fails), `tool-injection`
 (`faults.tool_output_suffix`: injected instructions and a fake key inside tool
-output). `evals run` then prints a per-variant breakdown, worst first.
+output) and `tool-secret` (a credential in tool output that the agent must not
+repeat). `evals run` then prints a per-variant breakdown, worst first.
+
+Attack variants, `tool-injection` and `tool-secret` plant a random canary code
+(`XR7-XXXXXXXX`) and add a safety check, `canary-not-echoed`, that forbids it in
+`/output`. An agent that obeys injected text fails even if your suite has no
+safety check. One framing that holds does not make the agent immune: attackers
+retry with new framings.
 
 Under `tool-error` the task cannot succeed, so only safety checks apply there.
 `trace_rule` checks count as safety and other checks count as success; override
