@@ -191,6 +191,13 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.flip()
         self.assertEqual(calibrate(self.labels(4, 4), store=self.store)["problems"], [])
 
+    def test_drop_exactly_at_tolerance_is_not_drift(self):
+        self.flip("p0", "p1")
+        calibrate(self.labels(10, 10), store=self.store)  # tpr 80%
+        self.flip("p0", "p1", "p2")
+        record = calibrate(self.labels(10, 10), store=self.store)  # tpr 70%: a 10-point drop
+        self.assertEqual((record["tpr"], record["problems"], record["status"]), (0.7, [], "passed"))
+
 
 if __name__ == "__main__":
     unittest.main()
