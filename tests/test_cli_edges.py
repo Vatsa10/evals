@@ -209,6 +209,21 @@ class CliEdgeTests(unittest.TestCase):
         self.assertIn(str(self.root / "simulated-policy.json"), lines[-1])
         self.assertEqual(self.cli("simulate", "--count", "0", "--store", str(store))[0], 2)
 
+    def test_init_prints_daily_loop_and_refuses_overwrite(self):
+        code, out, _ = self.cli("init", "demo")
+        self.assertEqual(code, 0)
+        suite = Path("demo") / "suite.json"
+        self.assertIn(f"Next: evals run {suite}", out)
+        self.assertIn("Then, every day:", out)
+        self.assertIn(f"evals check {suite}", out)
+        self.assertIn(f"evals harden {suite}", out)
+        self.assertIn("evals improve start", out)
+        (self.root / "demo" / "app.py").write_text("mine")
+        code, out, err = self.cli("init", "demo")
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("Refusing to overwrite", err)
+        self.assertEqual((self.root / "demo" / "app.py").read_text(), "mine")
+
 
 if __name__ == "__main__":
     unittest.main()
