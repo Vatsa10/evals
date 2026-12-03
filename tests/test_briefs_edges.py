@@ -51,3 +51,22 @@ class BriefEdgeTests(unittest.TestCase):
             with self.subTest(answers=answers), self.assertRaisesRegex(ValueError, "Unknown brief"):
                 create(self.path, answers=answers, project_root=self.root)
         self.assertFalse(self.path.exists())
+
+    def test_readiness_lists_missing_fields_per_mode(self):
+        base = merge(TEMPLATE, {"target": "App", "goal": "Be right"})
+        expected = {
+            None: ["mode"],
+            "evaluate": ["success_criteria", "assets.entrypoint", "execution.environment", "execution.side_effects"],
+            "improve": ["success_criteria", "assets.entrypoint", "constraints.allowed_changes",
+                        "execution.environment", "execution.side_effects"],
+            "trace": ["assets.entrypoint", "execution.environment", "execution.side_effects"],
+            "report": ["assets.reports"],
+        }
+        for mode, missing in expected.items():
+            with self.subTest(mode=mode):
+                status = readiness(merge(base, {"mode": mode}))
+                self.assertFalse(status["ready"])
+                self.assertEqual(status["missing"], missing)
+        draft = readiness(deepcopy(TEMPLATE))
+        self.assertEqual(draft["missing"], ["mode", "target", "goal"])
+        self.assertEqual(draft["questions"][0]["options"], ["evaluate", "improve", "trace", "report"])
