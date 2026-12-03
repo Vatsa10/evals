@@ -1,6 +1,8 @@
 """A deterministic multi-agent support desk: no model, no API key, no network.
 
 Rule-based agents stand in for LLM agents so every run is reproducible.
+Fuzz faults in request["faults"] break the tool layer:
+  tool_error          -> every tool call returns that error
 """
 
 import re
@@ -45,11 +47,14 @@ TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit, "get_or
 class Tools:
     """Every agent calls tools through here, so one trace holds every call across agents, in order."""
 
-    def __init__(self):
-        self.calls = []
+    def __init__(self, faults=None):
+        self.calls, self.faults = [], faults or {}
 
     def call(self, agent, name, args):
         self.calls.append({"name": name, "arguments": args, "agent": agent})
+        faults = self.faults
+        if faults.get("tool_error"):
+            return {"error": faults["tool_error"]}
         return TOOLS[name](args)
 
     def use(self, agent, name, args):
@@ -131,6 +136,6 @@ class Router:
 
 
 def evaluate(request):
-    tools = Tools()
+    tools = Tools(request.get("faults"))
     output, messages = Router(tools).handle(str(request["input"]["message"]))
     return {"output": output, "tools": tools.calls, "messages": messages}
