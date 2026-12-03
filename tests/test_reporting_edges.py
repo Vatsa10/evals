@@ -83,3 +83,8 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         report["provenance"]["execution"] = "adapter_run"
         self.assertRejected(report, "execution disagrees with report mode")
+
+    def test_rejects_non_string_adapter_reported_metadata(self):
+        report = self.report()
+        report["provenance"]["adapter_reported"]["model_ids"] = [7]
+        self.assertRejected(report, "adapter-reported model metadata")
