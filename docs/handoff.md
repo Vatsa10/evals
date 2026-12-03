@@ -221,9 +221,12 @@ attack's success reports "held"; plant a canary so obedience is visible.
 
 ## Open items, in order
 
-1. **Integrations:** Langfuse, LangSmith, PostHog and OpenTelemetry importers into the own trace
-   format. OpenTelemetry `gen_ai.*` names are still unstable (renamed 2026-06-12), so map
-   them through one adapter layer. Warn on empty spans (the capture alert already exists).
+1. **Integrations (partly done):** offline file import is done. `evals import-traces FILE
+   --format otel|langfuse|langsmith` (`evals/importers.py`) converts OTLP JSON, Langfuse trace
+   exports and LangSmith runs JSONL into the own trace format and records them with
+   `record_trace`, so policies, the incomplete-capture alert and `catch` apply. OpenTelemetry
+   `gen_ai.*` names go through one alias table (`OTEL_ALIASES`); add renamed attributes there.
+   Not done: live API pull from Langfuse, LangSmith or a collector, and PostHog.
 2. **Sampling by intent:** pick production traces to `catch` by cluster, not at random.
    Needs the integrations first.
 3. **Multi-turn follow-ups:** `redteam --multi-turn` is built (section 7). Still open: pass the
