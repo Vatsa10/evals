@@ -95,5 +95,15 @@ class ServerEdgeTests(unittest.TestCase):
         status, response = self.post(body)
         self.assertEqual((status, response["error"]), (400, "Duplicate traces record: fixed"))
 
+    def test_responses_are_json_and_not_cached(self):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request("GET", "/health")
+        response = connection.getresponse()
+        response.read()
+        self.assertEqual(response.getheader("Content-Type"), "application/json; charset=utf-8")
+        self.assertEqual(response.getheader("Cache-Control"), "no-store")
+
+
 if __name__ == "__main__":
     unittest.main()
