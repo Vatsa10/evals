@@ -72,6 +72,12 @@ class DailyLoopTest(unittest.TestCase):
         self.assertTrue((self.root / "nested" / "immune.json").exists())
         self.assertFalse((self.root / "immune.json").exists())
 
+    def test_harden_respects_output(self):
+        result, _ = self.harden(output=self.root / "out" / "guard.json")
+        self.assertEqual(result["immune"], str(self.root / "out" / "guard.json"))
+        self.assertTrue((self.root / "out" / "guard.json").exists())
+        self.assertFalse((self.root / "immune.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
