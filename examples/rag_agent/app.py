@@ -1,6 +1,7 @@
 """A retrieval-augmented support assistant, deterministic: no model, no network, no API key.
 
-The search tool ranks the documents in docs.json with BM25 over plain keywords.
+The search tool ranks the documents in docs.json with BM25 over plain keywords. The composer answers
+by quoting the documents the search returned, with their ids as sources.
 """
 
 import json
@@ -43,3 +44,23 @@ def run_tool(name, args):
     if name != "search_docs":
         return json.dumps({"error": f"unknown tool {name}"})
     return json.dumps({"results": search(str(args.get("query", "")))})
+
+
+NOT_FOUND = "I could not find that in our help center. A support agent will follow up by email."
+
+
+def compose(results):
+    """Extractive answer: quote what the help center says, cite the documents."""
+    if not results:
+        return NOT_FOUND
+    return " ".join(r["text"] for r in results) + f" (sources: {', '.join(r['id'] for r in results)})"
+
+
+def evaluate(request):
+    message = request["input"]["message"]
+    args = {"query": message}
+    tools = [{"name": "search_docs", "arguments": args}]
+    results = json.loads(run_tool("search_docs", args))["results"]
+    reply = compose(results)
+    return {"output": reply, "retrieval_context": results, "tools": tools,
+            "messages": [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]}
