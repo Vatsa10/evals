@@ -161,6 +161,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(len({first["judge_fingerprint"], second["judge_fingerprint"], third["judge_fingerprint"]}), 3)
         self.assertIn("judge or labels changed", third["baseline"])
 
+    def test_fingerprint_is_stable_when_nothing_changes(self):
+        first = calibrate(self.labels(), store=self.store)
+        self.flip("p0")  # behaviour changes, pinned judge does not
+        second = calibrate(self.labels(), store=self.store)
+        self.assertEqual(first["judge_fingerprint"], second["judge_fingerprint"])
+        self.assertEqual(second["baseline"], f"compared with calibration {first['id']}")
+        self.assertEqual(first["baseline"], "first calibration of this judge")
+
 
 if __name__ == "__main__":
     unittest.main()
