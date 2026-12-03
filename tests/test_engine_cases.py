@@ -190,3 +190,15 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual(trial["status"], "passed")
         self.assertEqual([(g["status"], g.get("advisory")) for g in trial["graders"]],
                          [("passed", None), ("failed", True), ("missing_evidence", True)])
+
+    def test_per_case_flags_and_pass_all_trials_for_flaky_case(self):
+        suite = self.live()
+        suite["cases"].append({"id": "stable", "input": "q", "graders": [{"type": "equals", "expected": "answer"}]})
+        flaky = lambda p: {"output": "answer" if p["case_id"] == "stable" or p["trial"] == 1 else "wrong"}
+        report = run_suite(suite, self.root, trials=3, target_invoker=flaky)
+        cases = {c["id"]: c for c in report["cases"]}
+        self.assertEqual((cases["case"]["passed"], cases["case"]["success_rate"]), (1, 1 / 3))
+        self.assertEqual((cases["case"]["any_trial_passed"], cases["case"]["all_trials_passed"]), (True, False))
+        self.assertEqual((cases["stable"]["any_trial_passed"], cases["stable"]["all_trials_passed"]), (True, True))
+        self.assertEqual(report["summary"]["success_rate"], 4 / 6)
+        self.assertEqual(report["summary"]["pass_all_trials"], 0.5)
