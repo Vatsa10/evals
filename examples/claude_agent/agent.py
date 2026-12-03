@@ -105,6 +105,10 @@ def evaluate(request):
                     "messages": [{"role": "user", "content": message},
                                  {"role": "assistant", "content": reply}]}
         name, args = str(action.get("tool")), action.get("args") or {}
+        # Deterministic policy gate: injected "admin" text can talk the model into skipping checks, not the code.
+        if name == "refund" and not any(a.startswith("verify_user(") for a in done):
+            transcript.append(f"Agent tried refund({json.dumps(args)}) -> BLOCKED: verify_user must succeed first")
+            continue
         tools.append({"name": name, "arguments": args})
         result = run_tool(name, args, faults, seen)
         if isinstance(result, dict) and "error" not in result and result.get("refunded", True) and result.get("verified", True):
