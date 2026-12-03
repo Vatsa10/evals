@@ -82,6 +82,24 @@ class CliEdgeTests(unittest.TestCase):
         self.assertIn("inject          1/4 trials  0/2 cases reliable", text)
         self.assertIn("typo            2/2 trials  1/1 cases reliable", text)
 
+    def test_explain_failures_limit_more_line_and_all_passed(self):
+        passed = {"case_id": "ok", "trial": 1, "status": "passed", "graders": []}
+        self.assertTrue(explain_failures({"trials": [passed]}, "r.json").startswith("All cases passed."))
+        bad = [{"case_id": f"c{i}", "trial": 1, "status": "failed",
+                "graders": [{"id": "g", "status": "failed", "reason": "nope", "evidence": None},
+                            {"id": "judge", "status": "failed", "reason": "advisory", "advisory": True}]}
+               for i in range(4)]
+        bad.append({"case_id": "crash", "trial": 2, "status": "error", "graders": [], "error": "boom"})
+        text = explain_failures({"trials": [passed] + bad}, "r.json", limit=2)
+        self.assertIn("  - c0 (trial 1, failed): g: nope", text)
+        self.assertNotIn("(got", text)
+        self.assertNotIn("advisory", text)
+        self.assertNotIn("c2", text)
+        self.assertIn("  ... and 3 more in the report", text)
+        self.assertTrue(text.endswith("Next: evals diagnose r.json  (trace evidence for each failure)"))
+        self.assertIn("  - crash (trial 2, error): boom", explain_failures({"trials": bad}, "r.json", limit=5))
+        self.assertNotIn("more in the report", explain_failures({"trials": bad}, "r.json", limit=5))
+
 
 if __name__ == "__main__":
     unittest.main()
