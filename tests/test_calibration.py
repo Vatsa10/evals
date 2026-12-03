@@ -77,6 +77,10 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         missing = {"id": "j", "type": "custom", "adapter": {"type": "python", "path": "nope.py"}}
         self.rejected({"judge": missing, "examples": examples(1, 1)}, "does not exist")
 
+    def test_rejects_missing_or_empty_examples(self):
+        self.rejected({"judge": self.judge}, "nonempty examples")
+        self.rejected({"judge": self.judge, "examples": []}, "nonempty examples")
+
 
 if __name__ == "__main__":
     unittest.main()
