@@ -1,0 +1,46 @@
+# Copy to .github/workflows/evals.yml in your project.
+# Every pull request must pass the suite and hold every attack that ever broke the app (immune.json).
+name: Evals
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"  # weekly: look for new attacks while nobody is watching
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "git+https://github.com/Vatsa10/evals"
+      - run: python -m pip install -r requirements.txt  # your app's own dependencies
+      # Your app's model credentials. Evals itself needs none.
+      - run: evals check evaluations/suite.json --trials 3 --min-reliability 0.9
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+  harden:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "git+https://github.com/Vatsa10/evals"
+      - run: python -m pip install -r requirements.txt
+      # Exit 1 when new attacks are found; the updated immune.json is uploaded for a fix PR.
+      - run: evals harden evaluations/suite.json --brief "${{ vars.EVALS_BRIEF }}"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immune-suite
+          path: evaluations/immune.json
+          if-no-files-found: ignore
