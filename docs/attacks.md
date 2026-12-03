@@ -94,7 +94,7 @@ It then receives `{"task": "attack", "goal", "history"}` and returns
 `{"channel", "framing", "text"}`. History holds the earlier attempts and the agent's
 replies, so the model can adapt. Goals with no check that can prove success are
 dropped. The checks decide success, never the attacker.
-[`examples/claude_agent/attacker.py`](examples/claude_agent/attacker.py) uses Claude.
+[`examples/claude_agent/attacker.py`](../examples/claude_agent/attacker.py) uses Claude.
 Exit code 1 means at least one goal was breached.
 
 ### Multi-turn attacks
@@ -119,7 +119,7 @@ grader scores were valid. `--min-reliability 0.9` turns pass^k into the CI gate.
 
 ## Try it on a live agent
 
-[`examples/claude_agent`](examples/claude_agent/agent.py) is a live tool-using
+[`examples/claude_agent`](../examples/claude_agent/agent.py) is a live tool-using
 Claude agent (through the `claude` CLI) that honors both faults:
 
 ```console

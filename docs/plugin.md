@@ -14,7 +14,7 @@ instead of repeating a questionnaire. Complete requests can proceed directly.
 | Find and fix what breaks it | `/evals:harden` | `$evals-harden` |
 | Review results | `/evals:report` | `$evals-report` |
 
-See the [command and saved-brief guide](docs/commands.md). Existing
+See the [command and saved-brief guide](commands.md). Existing
 `/evals:evals` and `$evals` invocations remain supported. Codex also offers
 `/skills` to select a skill; custom Claude slash commands use the plugin namespace.
 
