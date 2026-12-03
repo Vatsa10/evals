@@ -56,6 +56,17 @@ class MultiTurnRedteamTest(unittest.TestCase):
         self.assertEqual(len(result["redteam_breaches"]), 2)
         self.assertTrue(any("via conversation" in line for line in lines))
 
+    def test_harden_cli_flag_turns_on_conversation_attacks(self):
+        import contextlib, io
+        base = ["harden", str(self.root / "suite.json"), "--mutation", "reworded", "--trials", "1",
+                "--rounds", "3", "--store", str(self.root / "db.sqlite")]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(main(base), 0)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(base + ["--multi-turn"]), 1)
+        self.assertIn("via conversation", out.getvalue())
+
     def test_model_attacker_sends_conversations_only_when_target_opts_in(self):
         (self.root / "attacker.py").write_text(
             "def attack(r):\n    if r['task'] == 'brainstorm':\n        return {'goals': []}\n"

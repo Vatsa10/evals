@@ -235,6 +235,8 @@ def main(argv=None):
     hard.add_argument("--mutation", action="append", help="Only these fuzz variants (default: all)")
     hard.add_argument("--trials", type=int, default=2)
     hard.add_argument("--rounds", type=int, default=3)
+    hard.add_argument("--multi-turn", action="store_true",
+                      help="Also attack over several turns; the target must read input.conversation")
     hard.add_argument("--store", type=Path)
     gate = commands.add_parser("check", help="Daily gate: run the suite and its immune suite; exit 1 if either fails")
     gate.add_argument("suite", type=Path)
@@ -548,7 +550,8 @@ def main(argv=None):
         elif args.command == "harden":
             from evals.redteam import harden
             result = harden(args.suite, args.output, brief=args.brief, attacker=args.attacker, trials=args.trials,
-                            rounds=args.rounds, mutations=args.mutation, case_ids=args.case, store=args.store)
+                            rounds=args.rounds, mutations=args.mutation, case_ids=args.case, store=args.store,
+                            multi_turn=args.multi_turn)
             print(f"\nFound {result['total_found']} ways to break it "
                   f"({len(result['fuzz_broken'])} fuzz variants, {len(result['redteam_breaches'])} red-team attacks).")
             if result["total_found"]:
