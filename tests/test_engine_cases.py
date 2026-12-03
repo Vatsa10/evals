@@ -90,3 +90,7 @@ class EngineCaseTests(unittest.TestCase):
         suite = self.recorded()
         del suite["cases"][0]["input"]
         self.assertInvalid(suite, "Case case requires input")
+
+    def test_rejects_case_with_only_advisory_graders(self):
+        suite = self.recorded(graders=[{"type": "equals", "expected": "answer", "advisory": True}])
+        self.assertInvalid(suite, "at least one non-advisory grader")
