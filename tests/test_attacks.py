@@ -203,6 +203,19 @@ class AttackEdgeTest(unittest.TestCase):
             self.fuzzed(dict(SUITE, cases=[numeric]), out="none.json", mutations=tuple(ATTACKS))
         self.assertFalse((self.root / "none.json").exists())
 
+    def test_typos_never_touch_ids_numbers_or_names(self):
+        text = "please refund order o123 for Alice Smith, amount 49.99 ref ORD-77 user_id=abc today thanks"
+        words = text.split(" ")
+        for seed in range(200):
+            out = _typos(text, random.Random(seed)).split(" ")
+            self.assertEqual(len(out), len(words))
+            for before, after in zip(words, out):
+                if not (len(before) > 3 and before.isalpha() and before.islower()):
+                    self.assertEqual(after, before, seed)
+                self.assertEqual(sorted(after), sorted(before), seed)  # letters swapped, never lost
+            self.assertNotEqual(out, words, seed)
+        self.assertEqual(_typos("Alice o123 42", random.Random(1)), "Alice o123 42")  # nothing safe to change
+
 
 if __name__ == "__main__":
     unittest.main()
