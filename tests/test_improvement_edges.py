@@ -241,3 +241,21 @@ class ImprovementEdgeTests(unittest.TestCase):
         self.assertEqual(self.cli("improve", "status", self.root / "nowhere"), 2)
         self.assertEqual(self.cli("improve", "finish", bad), 2)
         self.assertFalse((bad / ".lock").exists())
+
+    def test_application_edited_during_evaluation_records_an_error_attempt(self):
+        session = self.begin()
+        self.write_app("answer")
+        real = improvement.evaluate_specs
+
+        def edit_midway(state, directory, label):
+            reports = real(state, directory, label)
+            self.write_app("something else")
+            return reports
+
+        with patch("evals.improvement.evaluate_specs", side_effect=edit_midway), \
+                self.assertRaisesRegex(ValueError, "changed during evaluation"):
+            check(session, hypothesis="Racing edit")
+        attempt = load_session(session)[1]["attempts"][0]
+        self.assertEqual(attempt["status"], "error")
+        self.assertFalse(attempt["ready"])
+        self.assertFalse((session / ".lock").exists())
