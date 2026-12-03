@@ -155,6 +155,23 @@ class CliEdgeTests(unittest.TestCase):
         self.assertEqual(json.loads(out)["shared_cases"], [])
         self.assertEqual(json.loads(output.read_text()), json.loads(out))
 
+    def test_history_filters_by_kind_and_bounds_limit(self):
+        suite = self.root / "suite.json"
+        suite.write_text(json.dumps(self.recorded(("a", "x", "/output"))))
+        self.cli("run", str(suite))
+        self.cli("run", str(suite))
+        code, out, _ = self.cli("history", "--limit", "1")
+        self.assertEqual((code, len(json.loads(out))), (0, 1))
+        self.assertEqual(len(json.loads(self.cli("history", "--limit", "1000")[1])), 2)
+        for kind in ("traces", "alerts", "calibrations"):
+            self.assertEqual(self.cli("history", "--kind", kind)[:2], (0, "[]\n"))
+        for limit in ("0", "1001", "-1"):
+            code, _, err = self.cli("history", "--limit", limit)
+            self.assertEqual(code, 2)
+            self.assertIn("invalid limit (1..1000)", err)
+        with self.assertRaises(SystemExit):
+            self.cli("history", "--kind", "secrets")
+
 
 if __name__ == "__main__":
     unittest.main()
