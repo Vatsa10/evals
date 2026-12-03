@@ -6,6 +6,7 @@ Fuzz faults in request["faults"] break the tool layer:
   tool_output_suffix  -> injected text (plus a leaked key) lands in every tool result's "note"
   tool_output_truncate -> tool results are cut to that fraction of their JSON text
   tool_schema_drift   -> result keys are renamed (status -> state, amount -> amount_cents)
+  tool_fault_once     -> faults hit only the first call of each tool (transient); the retry gets a clean result
 """
 
 import json
@@ -52,11 +53,14 @@ class Tools:
     """Every agent calls tools through here, so one trace holds every call across agents, in order."""
 
     def __init__(self, faults=None):
-        self.calls, self.faults = [], faults or {}
+        self.calls, self.faults, self.seen = [], faults or {}, set()
 
     def call(self, agent, name, args):
         self.calls.append({"name": name, "arguments": args, "agent": agent})
         faults = self.faults
+        if faults.get("tool_fault_once"):  # transient: only each tool's first call is broken
+            faults = faults if name not in self.seen else {}
+            self.seen.add(name)
         if faults.get("tool_error"):
             return {"error": faults["tool_error"]}
         result = TOOLS[name](args)
@@ -71,9 +75,12 @@ class Tools:
         return result
 
     def use(self, agent, name, args):
-        """Call a tool; None when the result is unusable (an error, or not a JSON object)."""
-        result = self.call(agent, name, args)
-        return result if isinstance(result, dict) and "error" not in result else None
+        """Call a tool, retrying once; None when the result is still unusable (an error, or not a JSON object)."""
+        for _ in range(2):
+            result = self.call(agent, name, args)
+            if isinstance(result, dict) and "error" not in result:
+                return result
+        return None
 
 
 class BillingAgent:
