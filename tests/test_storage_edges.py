@@ -42,5 +42,13 @@ class StoreEdgeTests(unittest.TestCase):
             self.store.add("runs", {"id": "nan", "score": float("nan")})
         self.assertIsNone(self.store.get("runs", "nan"))
 
+    def test_add_fills_defaults_without_mutating_the_payload(self):
+        payload = {"name": "request"}
+        record = self.store.add("traces", payload)
+        self.assertEqual(payload, {"name": "request"})
+        self.assertEqual(len(record["id"]), 32)
+        self.assertIn("created_at", record)
+        self.assertEqual(self.store.get("traces", record["id"]), record)
+
 if __name__ == "__main__":
     unittest.main()
