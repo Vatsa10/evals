@@ -78,3 +78,8 @@ class ReportingEdgeTests(unittest.TestCase):
             report["trials"][0]["graders"][0]["score"] = score
             with self.subTest(score=score):
                 self.assertRejected(report, "Invalid grader score")
+
+    def test_rejects_provenance_execution_that_disagrees_with_mode(self):
+        report = self.report()
+        report["provenance"]["execution"] = "adapter_run"
+        self.assertRejected(report, "execution disagrees with report mode")
