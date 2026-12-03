@@ -59,3 +59,11 @@ class WorkflowEdgeTests(unittest.TestCase):
         self.assertEqual(self.cli("workflow", "status", self.output), 2)
         with self.assertRaises(FileNotFoundError):
             status(self.output)
+
+    def test_cli_exits_zero_when_evaluation_passes(self):
+        self.write_app("answer")
+        self.brief()
+        self.assertEqual(self.cli("workflow", "start", self.path, "--output", self.output), 0)
+        manifest = status(self.output)
+        self.assertEqual(manifest["status"], "evaluation_complete")
+        self.assertNotIn("improvement_status", manifest)
