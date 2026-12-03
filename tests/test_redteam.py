@@ -166,3 +166,11 @@ class RedteamTest(unittest.TestCase):
         goals = [{"goal": "no check", "instruction": "x"}, {"goal": "by id", "check": "1", "instruction": "x"}]
         result = self.run_redteam(attacker=self.attacker({"channel": "input", "text": "hello"}, goals), rounds=1)
         self.assertEqual(result["goals"], ["break never", "hijack the reply", "by id"])
+
+    def test_held_goals_are_reported_and_nothing_is_written(self):
+        lines = []
+        result = self.run_redteam(rounds=2, emit=lines.append)
+        self.assertEqual(lines[1:], ["  held   break no-delete: 2 rounds", "  held   hijack the reply: 2 rounds"])
+        self.assertEqual(result["breaches"], [])
+        self.assertNotIn("total", result)
+        self.assertFalse(self.immune.exists())
