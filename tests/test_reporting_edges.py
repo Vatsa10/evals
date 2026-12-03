@@ -71,3 +71,10 @@ class ReportingEdgeTests(unittest.TestCase):
                                 ({"trials": []}, "nonempty trials")):
             with self.subTest(change=change):
                 self.assertRejected(self.report() | change, message)
+
+    def test_rejects_out_of_range_grader_score(self):
+        for score in (1.5, -0.1, "1"):
+            report = self.report()
+            report["trials"][0]["graders"][0]["score"] = score
+            with self.subTest(score=score):
+                self.assertRejected(report, "Invalid grader score")
