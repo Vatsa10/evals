@@ -99,6 +99,29 @@ behavior, turn its input and criteria into a live suite.
 Alerts are local records exposed through history/API. Email, Slack, webhooks,
 a browser UI, and hosted monitoring are not implemented.
 
+## Import exported traces
+
+Use `import-traces` when the person already captures traces in another tool.
+It reads an exported file offline; it never calls the tool's API.
+
+```console
+evals import-traces export.json --format otel --policy evaluations/online-policy.json
+evals import-traces traces.json --format langfuse
+evals import-traces runs.jsonl --format langsmith --store .evals/evals.db
+```
+
+- `otel`: OTLP JSON (`resourceSpans`), one trace per trace id. GenAI names
+  changed on 2026-06-12; one alias table in `evals/importers.py` reads both,
+  for example `gen_ai.prompt` and `gen_ai.input.messages`. Add new names there.
+- `langfuse`: traces with nested observations. A `TOOL` observation, or a
+  `SPAN` named like a tool a generation called, becomes a tool call.
+- `langsmith`: runs JSONL grouped by `trace_id`. `tool` runs become tool calls.
+
+The input is the last user message, or the exported input as is. Error status,
+`ERROR` level or a run `error` makes the trace errored. A trace with no input or
+no output raises an incomplete-capture alert. The command prints the ids that
+broke a policy rule and the `evals catch` command to fix the first one.
+
 ## Turn a production failure into a fix
 
 Use `catch` when a stored trace shows a failure the person wants fixed.
