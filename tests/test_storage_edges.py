@@ -24,5 +24,11 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertEqual(self.store.counts()["runs"], 1)
         self.assertEqual(self.store.counts()["traces"], 1)
 
+    def test_invalid_kind_or_payload_is_rejected(self):
+        for kind, payload in (("unknown", {}), ("runs", []), ("runs", "text"), ("runs", None)):
+            with self.subTest(kind=kind, payload=payload):
+                with self.assertRaisesRegex(ValueError, "Invalid record kind or payload"):
+                    self.store.add(kind, payload)
+
 if __name__ == "__main__":
     unittest.main()
