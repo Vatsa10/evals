@@ -25,5 +25,11 @@ class MonitoringEdgeTests(unittest.TestCase):
                     record_trace(record, self.store)
         self.assertEqual(self.store.counts()["traces"], 0)
 
+    def test_trace_thread_id_must_be_string_or_null(self):
+        with self.assertRaisesRegex(ValueError, "thread_id must be a string"):
+            record_trace({"name": "t", "thread_id": 5, "observation": {}}, self.store)
+        receipt = record_trace({"name": "t", "thread_id": None, "input": "q", "observation": {"output": "a"}}, self.store)
+        self.assertIsNone(self.store.get("traces", receipt["trace_id"])["thread_id"])
+
 if __name__ == "__main__":
     unittest.main()
