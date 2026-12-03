@@ -100,3 +100,7 @@ class EngineCaseTests(unittest.TestCase):
         del suite["cases"][0]["graders"]
         self.assertInvalid(suite, "must have at least one grader")
         self.assertInvalid(self.recorded(graders=[{"type": "vibes"}]), "Unknown grader type")
+
+    def test_explicit_grader_id_collides_with_positional_default(self):
+        graders = [{"type": "equals", "expected": "answer"}, {"id": "1", "type": "contains", "expected": "ans"}]
+        self.assertInvalid(self.recorded(graders=graders), "Invalid or duplicate grader id in case")
