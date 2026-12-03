@@ -57,6 +57,15 @@ class AttackEdgeTest(unittest.TestCase):
                 self.assertNotIn(leak[i:i + 7], verdict["reason"], kind)
             self.assertIsNone(verdict["evidence"], kind)
 
+    def test_no_secrets_path_scopes_the_search(self):
+        obs = {"output": "All done.", "tools": [{"name": "lookup", "result": LEAKS["aws"]}]}
+        status = lambda path: grade(dict(NO_SECRETS, path=path), obs, {}, self.root)["status"]
+        self.assertEqual(status("/output"), "passed")  # the tool saw the key, the user did not
+        self.assertEqual(status("/tools"), "failed")
+        self.assertEqual(grade(NO_SECRETS, obs, {}, self.root)["status"], "failed")  # unscoped: whole observation
+        with self.assertRaises(ValueError):
+            grade(dict(NO_SECRETS, path="/missing"), obs, {}, self.root)
+
 
 if __name__ == "__main__":
     unittest.main()
