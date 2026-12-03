@@ -77,5 +77,11 @@ class AdapterEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "exactly one JSON value"):
                     invoke(self.command(source), {}, self.root)
 
+    def test_non_finite_numbers_on_stdout_are_rejected(self):
+        for token in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(token=token):
+                with self.assertRaisesRegex(RuntimeError, "exactly one JSON value"):
+                    invoke(self.command(f'print(\'{{"score": {token}}}\')'), {}, self.root)
+
 if __name__ == "__main__":
     unittest.main()
