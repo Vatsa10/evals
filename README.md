@@ -102,6 +102,7 @@ instead of repeating a questionnaire. Complete requests can proceed directly.
 | Evaluate only | `/evals:run` | `$evals-run` |
 | Fix and verify | `/evals:improve` | `$evals-improve` |
 | Trace | `/evals:trace` | `$evals-trace` |
+| Find and fix what breaks it | `/evals:harden` | `$evals-harden` |
 | Review results | `/evals:report` | `$evals-report` |
 
 See the [command and saved-brief guide](docs/commands.md). Existing
