@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from evals.importers import from_otel, otel_attribute
+from evals.importers import from_langfuse, from_otel, otel_attribute
 
 FIXTURES = Path(__file__).parent / "fixtures" / "traces"
 
@@ -38,6 +38,14 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual((traces["4bf9"]["status"], traces["4bf9"]["error"]),
                          ("error", "RateLimitError: 429 rate limit exceeded"))
         self.assertNotIn("status", traces["5b8e"])
+
+    def test_langfuse_traces_read_input_output_and_generations(self):
+        chat, failed, empty = from_langfuse(FIXTURES / "langfuse.json")
+        self.assertEqual((chat["input"], chat["thread_id"]), ("Where is order 1234?", "session-42"))
+        self.assertEqual(chat["observation"]["output"], "Order 1234 shipped yesterday.")
+        self.assertEqual([m["role"] for m in chat["observation"]["messages"]], ["user", "assistant", "tool", "assistant"])
+        self.assertEqual(failed["input"], "Refund order 99")
+        self.assertEqual((empty["input"], empty["observation"]), (None, {}))
 
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
