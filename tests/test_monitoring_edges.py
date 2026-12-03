@@ -143,5 +143,11 @@ class MonitoringEdgeTests(unittest.TestCase):
         path.write_text("﻿" + json.dumps(self.policy), encoding="utf-8")
         self.assertEqual(load_policy(path), (self.policy, self.root.resolve()))
 
+    def test_save_run_status_prefers_error_over_failed(self):
+        for summary, status in (({"failed": 1, "error": 1}, "error"), ({"failed": 1, "error": 0}, "failed"),
+                                ({"failed": 0, "error": 0}, "passed")):
+            with self.subTest(status=status):
+                self.assertEqual(save_run(self.store, {"summary": summary})["status"], status)
+
 if __name__ == "__main__":
     unittest.main()
