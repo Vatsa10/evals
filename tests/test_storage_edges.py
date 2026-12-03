@@ -55,5 +55,13 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertIsNone(self.store.get("runs", "missing"))
         self.assertIsNone(self.store.get("traces", "r1"))
 
+    def test_list_limit_bounds(self):
+        for limit in (0, 1001, -1, True, "5", 2.0):
+            with self.subTest(limit=limit):
+                with self.assertRaisesRegex(ValueError, "invalid limit"):
+                    self.store.list("runs", limit)
+        self.assertEqual(self.store.list("runs", 1), [])
+        self.assertEqual(self.store.list("runs", 1000), [])
+
 if __name__ == "__main__":
     unittest.main()
