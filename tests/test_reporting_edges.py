@@ -64,3 +64,10 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         report["cases"].append(deepcopy(report["cases"][0]))
         self.assertRejected(report, "cases and trials disagree")
+
+    def test_rejects_unsupported_schema_mode_and_empty_trials(self):
+        for change, message in (({"schema_version": True}, "Unsupported report schema"),
+                                ({"mode": "replay"}, "live/recorded mode"),
+                                ({"trials": []}, "nonempty trials")):
+            with self.subTest(change=change):
+                self.assertRejected(self.report() | change, message)
