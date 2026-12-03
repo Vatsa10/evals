@@ -81,5 +81,14 @@ class MonitoringEdgeTests(unittest.TestCase):
         record_trace({"name": "t", "status": "error", "input": "q", "observation": {"output": "a"}}, self.store)
         self.assertEqual([a["reason"] for a in self.alerts()], ["Request failed"])
 
+    def test_policy_grades_ingested_trace_and_links_run(self):
+        receipt = record_trace({"name": "t", "thread_id": "conv", "input": "q", "observation": {"output": "{}"}},
+                               self.store, self.policy)
+        run = self.store.get("runs", receipt["run_id"])
+        self.assertEqual((run["trace_id"], run["thread_id"], run["status"]), (receipt["trace_id"], "conv", "passed"))
+        self.assertEqual(run["suite"], "format")
+        self.assertEqual(run["trials"][0]["case_id"], receipt["trace_id"])
+        self.assertEqual(self.alerts(), [])
+
 if __name__ == "__main__":
     unittest.main()
