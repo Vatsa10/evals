@@ -156,3 +156,12 @@ fingerprint and labels, a rate that falls more than `--tolerance` (default 0.1)
 raises a drift alert and exits 1. A changed judge or label set starts a new
 baseline. A rate below `--min-tpr` or `--min-tnr` also exits 1. Keep the judge
 `"advisory": true` unless both rates are high.
+
+`run` prints each advisory or custom judge's verdicts beside its latest
+calibration with the same grader id, for example
+`Judge tone-judge: 42/50 passed; calibrated TPR 92% TNR 85% (2026-12-01)`.
+`never calibrated` means run `calibrate` first. `judge changed since
+calibration` means the fingerprint differs, so recalibrate before trusting the
+rates. A gating judge that was never calibrated, or has a rate below 80%, gets
+a warning to set `"advisory": true`; pass/fail is unchanged. The report stores
+the same details under `judge_calibration`.
