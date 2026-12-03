@@ -77,5 +77,9 @@ class MonitoringEdgeTests(unittest.TestCase):
         [alert] = self.alerts()
         self.assertEqual(alert["reason"], "RuntimeError: boom")
 
+    def test_errored_trace_without_message_uses_default_reason(self):
+        record_trace({"name": "t", "status": "error", "input": "q", "observation": {"output": "a"}}, self.store)
+        self.assertEqual([a["reason"] for a in self.alerts()], ["Request failed"])
+
 if __name__ == "__main__":
     unittest.main()
