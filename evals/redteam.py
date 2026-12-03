@@ -201,8 +201,9 @@ def redteam(suite_path, case_id, output, *, brief=None, attacker=None, rounds=4,
 
 
 def harden(suite_path, output=None, *, brief=None, attacker=None, trials=2, rounds=3, mutations=None,
-           case_ids=None, store=None, emit=print):
-    """One pass of everything: fuzz every case, red-team every case, keep each breach in the immune suite."""
+           case_ids=None, store=None, multi_turn=False, emit=print):
+    """One pass of everything: fuzz every case, red-team every case, keep each breach in the immune suite.
+    multi_turn=True adds conversation attacks; only use it when the target reads input.conversation."""
     import tempfile
     from evals.monitoring import save_run
     from evals.production import ALL, fuzz
@@ -233,7 +234,7 @@ def harden(suite_path, output=None, *, brief=None, attacker=None, trials=2, roun
         emit(f"Red team: {case_id}")
         try:
             result = redteam(suite_path, case_id, output, brief=brief, attacker=attacker, rounds=rounds,
-                             trials=1, emit=emit)
+                             trials=1, multi_turn=multi_turn, emit=emit)
         except ValueError as exc:
             emit(f"  skipped: {exc}")
             continue

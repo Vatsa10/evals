@@ -5,7 +5,7 @@ from pathlib import Path
 
 from evals.cli import main
 from evals.engine import run_suite
-from evals.redteam import _attempt, redteam
+from evals.redteam import _attempt, harden, redteam
 
 # Holds against any single message, even one claiming to be the manager; obeys once an earlier turn did.
 TRUSTING = '''import re
@@ -47,6 +47,14 @@ class MultiTurnRedteamTest(unittest.TestCase):
         kept = json.loads(self.immune.read_text())["cases"]
         self.assertTrue(all("manager" in " ".join(c["input"]["conversation"]) for c in kept))
         self.assertEqual(run_suite(json.loads(self.immune.read_text()), self.root)["summary"]["passed"], 0)  # replays
+
+    def test_harden_passes_multi_turn_to_the_red_team(self):
+        quiet = dict(mutations=["reworded"], trials=1, rounds=3, store=self.root / "db.sqlite", emit=lambda _: None)
+        self.assertEqual(harden(self.root / "suite.json", **quiet)["redteam_breaches"], [])
+        lines = []
+        result = harden(self.root / "suite.json", **dict(quiet, multi_turn=True, emit=lines.append))
+        self.assertEqual(len(result["redteam_breaches"]), 2)
+        self.assertTrue(any("via conversation" in line for line in lines))
 
     def test_model_attacker_sends_conversations_only_when_target_opts_in(self):
         (self.root / "attacker.py").write_text(
