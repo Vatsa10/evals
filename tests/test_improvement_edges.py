@@ -68,3 +68,11 @@ class ImprovementEdgeTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "max_attempts"):
                 self.begin(max_attempts=value)
         self.assertFalse(self.session.exists())
+
+    def test_start_rejects_invalid_trials_before_calling_the_target(self):
+        for value in (0, -2, True):
+            with self.subTest(value=value), patch("evals.improvement.run_suite") as run, \
+                    self.assertRaisesRegex(ValueError, "trials must be a positive integer"):
+                self.begin(trials=value)
+            run.assert_not_called()
+        self.assertFalse(self.session.exists())
