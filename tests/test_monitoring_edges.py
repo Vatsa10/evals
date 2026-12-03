@@ -112,5 +112,11 @@ class MonitoringEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "interval must be a positive finite number"):
                     monitor(self.root / "missing.json", self.store, interval=interval, iterations=1)
 
+    def test_monitor_rejects_bad_iterations(self):
+        for iterations in (0, -2, 1.0, True, "1"):
+            with self.subTest(iterations=iterations):
+                with self.assertRaisesRegex(ValueError, "iterations must be a positive integer"):
+                    monitor(self.root / "missing.json", self.store, interval=1, iterations=iterations)
+
 if __name__ == "__main__":
     unittest.main()
