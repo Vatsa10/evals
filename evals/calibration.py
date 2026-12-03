@@ -33,6 +33,9 @@ def load_labels(path):
 def calibrate(path, *, store=None, tolerance=0.1, min_tpr=None, min_tnr=None):
     """Score the judge on every labeled example; compare with the last calibration of the same judge."""
     from evals.cli import wilson
+    for name, value in (("tolerance", tolerance), ("min_tpr", min_tpr), ("min_tnr", min_tnr)):
+        if value is not None and not 0 <= value <= 1:  # also rejects NaN
+            raise ValueError(f"{name} must be between 0 and 1")
     labels, root = load_labels(path)
     judge = labels["judge"]
     rows = []
