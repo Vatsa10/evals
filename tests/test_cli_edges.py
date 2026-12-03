@@ -52,6 +52,16 @@ class CliEdgeTests(unittest.TestCase):
         self.assertIn("Coverage: 2/3 grader scores valid", text)
         self.assertNotIn("Advisory", text)
 
+    def test_reliability_counts_crashed_trials_as_attempted(self):
+        trial = lambda case, status, graders: {"case_id": case, "trial": 1, "status": status, "graders": graders}
+        ok = {"id": "g", "status": "passed"}
+        result = {"cases": [{"id": "a", "trials": 1, "passed": 1, "all_trials_passed": True, "category": "general"},
+                            {"id": "b", "trials": 1, "passed": 0, "all_trials_passed": False, "category": "general"}],
+                  "trials": [trial("a", "passed", [ok]), trial("b", "error", [])]}
+        self.assertIn("Coverage: 1/2 grader scores valid (crashed trials count as attempted)", reliability(result))
+        result["trials"][1] = trial("b", "passed", [ok])
+        self.assertNotIn("Coverage", reliability(result))
+
 
 if __name__ == "__main__":
     unittest.main()
