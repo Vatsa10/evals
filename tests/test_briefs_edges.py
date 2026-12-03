@@ -80,3 +80,13 @@ class BriefEdgeTests(unittest.TestCase):
                                           "execution": {"environment": "local", "side_effects": "none"}}))
         self.assertTrue(evaluate["ready"], evaluate["missing"])
         self.assertEqual(evaluate["questions"], [])
+
+    def test_project_root_is_relative_to_the_brief_file(self):
+        project = self.root / "project"
+        project.mkdir()
+        brief = create(self.path, project_root=project)
+        self.assertEqual(brief["project_root"], os.path.join("..", "project"))
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        os.chdir(elsewhere)
+        self.assertEqual(load(self.path)[1], project)
