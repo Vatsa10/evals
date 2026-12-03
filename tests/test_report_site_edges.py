@@ -57,3 +57,13 @@ class ReportSiteEdgeTests(unittest.TestCase):
         live = build_snapshot(self.live_report(), self.live_report())
         self.assertTrue(live["comparison"]["verification_eligible"])
         self.assertEqual(live["comparison"]["shared_cases"], ["answer"])
+
+    def test_public_summary_keeps_identity_and_drops_trial_payloads(self):
+        suite = self.suite()
+        suite["environment"] = {"provider": "acme", "model": "m1", "configuration": {"key": "secret"}}
+        summary = public_summary(run_suite(suite, self.root))
+        provenance = summary["provenance"]
+        self.assertEqual(provenance["declared_environment"], {"provider": "acme", "model": "m1"})
+        self.assertEqual(provenance["configuration_sha256"], content_hash({"key": "secret"}))
+        self.assertNotIn("trials", summary)
+        self.assertNotIn("observation", str(summary))
