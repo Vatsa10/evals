@@ -86,6 +86,16 @@ class DailyLoopTest(unittest.TestCase):
         self.assertIn("Red team: second", lines)
         self.assertNotIn("Red team: greeting", lines)
 
+    def test_harden_reports_fuzz_value_error_as_skipped_and_still_red_teams(self):
+        suite = dict(SUITE, cases=[dict(CASE, graders=CASE["graders"][:1])])  # no safety check: timeout has no variant
+        result, lines = self.harden(self.write("success-only.json", suite), mutations=["timeout"])
+        self.assertIn("Fuzz skipped: No variants to write: no string inputs to mutate, "
+                      "or no safety checks for tool faults", lines)
+        self.assertEqual((result["fuzz_variants"], result["fuzz_broken"]), (0, []))
+        self.assertNotIn("fuzz_run", result)
+        self.assertIn("Red team: greeting", lines)
+        self.assertEqual(len(result["redteam_breaches"]), 1)  # the hijack goal
+
 
 if __name__ == "__main__":
     unittest.main()
