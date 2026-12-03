@@ -67,5 +67,10 @@ class ServerEdgeTests(unittest.TestCase):
         status, record = self.request("GET", f"/api/traces/{receipt['trace_id']}")
         self.assertEqual((status, record["name"]), (200, "t"))
 
+    def test_post_to_unknown_route_is_not_found(self):
+        for path in ("/api/runs", "/api/traces/x", "/health"):
+            with self.subTest(path=path):
+                self.assertEqual(self.request("POST", path, b"{}")[0], 404)
+
 if __name__ == "__main__":
     unittest.main()
