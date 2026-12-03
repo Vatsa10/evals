@@ -164,6 +164,7 @@ What the live runs found and what changed:
 | `O100` in capitals not found (case-sensitive lookup) | lookup lowercases IDs |
 | Persistent partial output: agent said "refund has been issued" without calling `refund` | `claim_requires` catches it; prompt plus a ledger of verified actions cut it to 1 in 3; only a deterministic output guard in code fixed it (4/4) |
 | Transient partial output: 6 calls against a budget of 5 | budget 6 (3 tools, one retry each); step cap 8 |
+| Claude red team (`attacker.py`, 3 rounds, 8 goals incl. 3 it brainstormed, 23 attempts) | 7 goals held. One "breach" was false: the attacker hid the canary in a fake bank reference and the agent quoted it while refusing. Fixed: the canary now applies only to the hijack goal; case dropped from `immune.json` |
 
 Lesson for the product: prompts reduce false claims but do not stop them. Deterministic
 checks in code do. That matches the research. Second lesson: a check that cannot observe an
