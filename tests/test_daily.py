@@ -224,6 +224,14 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual(immune["target"]["path"], os.path.join("..", "app.py"))
         self.assertEqual(immune["cases"][0]["graders"][2]["adapter"]["path"], os.path.join("..", "judge.py"))
 
+    def test_remember_refuses_a_merge_that_breaks_the_suite(self):
+        suite, root = load_suite(self.suite)
+        remember(suite, root, [CASE], self.root / "immune.json")
+        broken = dict(CASE, id="bad", graders=[{"id": "x", "type": "no-such-grader"}])
+        with self.assertRaises(ValueError):
+            remember(suite, root, [broken], self.root / "immune.json")
+        load_suite(self.root / "immune.json")  # a refused merge must not leave an invalid immune file behind
+
 
 if __name__ == "__main__":
     unittest.main()
