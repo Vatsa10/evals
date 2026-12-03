@@ -46,5 +46,12 @@ class ServerEdgeTests(unittest.TestCase):
     def test_missing_record_is_not_found(self):
         self.assertEqual(self.request("GET", "/api/traces/missing"), (404, {"error": "Not found"}))
 
+    def test_bad_list_limit_is_bad_request(self):
+        for query in ("limit=0", "limit=1001", "limit=abc", "limit=1.5"):
+            with self.subTest(query=query):
+                status, body = self.request("GET", "/api/runs?" + query)
+                self.assertEqual(status, 400)
+                self.assertIn("error", body)
+
 if __name__ == "__main__":
     unittest.main()
