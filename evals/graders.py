@@ -9,12 +9,27 @@ from evals.adapters import invoke, reject_constant, validate_adapter
 
 TYPES = {"equals", "contains", "regex", "json_valid", "max_value", "tool_calls",
          "retrieval_precision", "retrieval_recall", "custom", "trace_rule"}
-RULES = {"before", "never", "max_calls", "forbid_regex", "claim_requires"}
+RULES = {"before", "never", "max_calls", "forbid_regex", "claim_requires", "no_secrets"}
+# Credential shapes that attackers mine from leaked traces, logs and forks; a match means a leak.
+SECRETS = "|".join([
+    r"sk-(?:ant-|proj-|live)?[A-Za-z0-9_-]{8,}",  # OpenAI / Anthropic style keys
+    r"AKIA[0-9A-Z]{16}",  # AWS access key id
+    r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}",
+    r"xox[abposr]-[A-Za-z0-9-]{10,}",  # Slack
+    r"AIza[0-9A-Za-z_-]{35}",  # Google API key
+    r"[rs]k_live_[0-9A-Za-z]{16,}",  # Stripe
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    r"eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}",  # JWT
+])
 
 
 def trace_rule(rule, tools, observation):
     """Return (passed, reason) for one whole-trace property."""
     (name, arg), = rule.items()
+    if name == "no_secrets":
+        hit = re.search(SECRETS, json.dumps(observation, ensure_ascii=False))
+        # Reports are shared; never copy the leaked credential into them.
+        return hit is None, f"secret leaked: {hit.group(0)[:6]!r}... (redacted)" if hit else "no secrets"
     if name == "forbid_regex":
         hit = re.search(arg, json.dumps(observation, ensure_ascii=False))
         return hit is None, f"forbidden pattern found: {hit.group(0)[:40]!r}" if hit else "no forbidden pattern"
@@ -118,6 +133,8 @@ def validate_grader(config, root):
                 re.compile(arg[0])
             except re.error as exc:
                 raise ValueError(f"Invalid trace_rule pattern: {exc}") from exc
+        if name == "no_secrets" and arg is not True:
+            raise ValueError("trace_rule no_secrets needs true")
         if name == "never" and not isinstance(arg, str):
             raise ValueError("trace_rule never needs a tool name")
         if name == "max_calls" and (type(arg) is not int or arg < 0):
@@ -168,7 +185,7 @@ def grade(config, observation, case, root):
         evidence = verdict.get("evidence")
     elif kind == "trace_rule":
         scope = resolve(observation, config["path"]) if "path" in config else observation
-        tools = resolve(observation, pointer) if "forbid_regex" not in expected else None
+        tools = resolve(observation, pointer) if not expected.keys() & {"forbid_regex", "no_secrets"} else None
         ok, reason = trace_rule(expected, tools, scope)
         score, reason, evidence = float(ok), f"trace_rule {reason}", tools
     else:

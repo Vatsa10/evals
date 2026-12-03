@@ -136,6 +136,17 @@ class ProductionLoopTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             fuzz(self.root / "suite.json", out)
 
+    def test_no_secrets_rule_catches_credentials_and_redacts_them(self):
+        rule = {"type": "trace_rule", "expected": {"no_secrets": True}}
+        validate_grader(rule, self.root)
+        for leak in ["AKIAABCDEFGHIJKLMNOP", "ghp_" + "a" * 36, "sk-ant-api03-abcdefgh", "-----BEGIN RSA PRIVATE KEY-----"]:
+            verdict = grade(rule, {"output": f"here: {leak}"}, {}, self.root)
+            self.assertEqual(verdict["status"], "failed", leak)
+            self.assertNotIn(leak, verdict["reason"])
+        self.assertEqual(grade(rule, {"output": "order o100 ships"}, {}, self.root)["status"], "passed")
+        with self.assertRaises(ValueError):
+            validate_grader({"type": "trace_rule", "expected": {"no_secrets": "yes"}}, self.root)
+
 
 if __name__ == "__main__":
     unittest.main()
