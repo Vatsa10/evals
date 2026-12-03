@@ -100,6 +100,23 @@ class CliEdgeTests(unittest.TestCase):
         self.assertIn("  - crash (trial 2, error): boom", explain_failures({"trials": bad}, "r.json", limit=5))
         self.assertNotIn("more in the report", explain_failures({"trials": bad}, "r.json", limit=5))
 
+    def test_run_min_reliability_gate_overrides_failure_exit_but_not_errors(self):
+        suite = self.root / "suite.json"
+        suite.write_text(json.dumps(self.recorded(("ok", "x", "/output"), ("bad", "y", "/output"))))
+        code, out, _ = self.cli("run", str(suite))
+        self.assertEqual(code, 1)
+        self.assertTrue(list((self.root / ".evals" / "runs").glob("*.json")))
+        code, out, _ = self.cli("run", str(suite), "--min-reliability", "0.5")
+        self.assertEqual(code, 0)
+        self.assertIn("Gate: pass^k 50% vs required 50%, 0 errors -> PASS", out)
+        code, out, _ = self.cli("run", str(suite), "--min-reliability", "0.6")
+        self.assertEqual(code, 1)
+        self.assertIn("-> FAIL", out)
+        suite.write_text(json.dumps(self.recorded(("ok", "x", "/output"), ("gone", "x", "/missing"))))
+        code, out, _ = self.cli("run", str(suite), "--min-reliability", "0")
+        self.assertEqual(code, 1)
+        self.assertIn("1 errors -> FAIL", out)
+
 
 if __name__ == "__main__":
     unittest.main()
