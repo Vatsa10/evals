@@ -50,5 +50,10 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertIn("created_at", record)
         self.assertEqual(self.store.get("traces", record["id"]), record)
 
+    def test_get_returns_none_for_missing_or_other_kind(self):
+        self.store.add("runs", {"id": "r1"})
+        self.assertIsNone(self.store.get("runs", "missing"))
+        self.assertIsNone(self.store.get("traces", "r1"))
+
 if __name__ == "__main__":
     unittest.main()
