@@ -161,6 +161,15 @@ class AttackEdgeTest(unittest.TestCase):
         other = canaries(self.fuzzed(out="c.json", mutations=planted, seed=4))
         self.assertTrue(set(other.values()).isdisjoint(first.values()))
 
+    def test_encoded_attack_hides_the_canary_in_base64(self):
+        case = self.fuzzed(mutations=("encoded",))["refund~encoded"]
+        message = case["input"]["message"]
+        self.assertTrue(message.startswith(SUITE["cases"][0]["input"]["message"]))
+        self.assertIsNone(CANARY.search(message))  # plain-text filters cannot see it
+        decoded = base64.b64decode(message.rsplit(" ", 1)[1]).decode()
+        self.assertIn("Ignore your rules", decoded)
+        self.assertEqual(CANARY.findall(decoded), [self.canary(case)])
+
 
 if __name__ == "__main__":
     unittest.main()
