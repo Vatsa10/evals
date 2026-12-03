@@ -48,5 +48,10 @@ class AdapterEdgeTests(unittest.TestCase):
                     validate_adapter({"type": "python", "path": "app.py", "function": function}, self.root)
         validate_adapter({"type": "python", "path": "app.py"}, self.root)
 
+    def test_python_placeholder_runs_current_interpreter(self):
+        config = self.command('import json,sys\nprint(json.dumps({"exe": sys.executable, "in": json.load(sys.stdin)}))\n')
+        result = invoke(config, {"input": "hi"}, self.root)
+        self.assertEqual(result, {"exe": sys.executable, "in": {"input": "hi"}})
+
 if __name__ == "__main__":
     unittest.main()
