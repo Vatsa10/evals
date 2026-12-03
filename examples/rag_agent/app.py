@@ -31,6 +31,12 @@ def tokens(text):
 
 INDEX = [Counter(tokens(d["title"] + " " + d["text"])) for d in DOCS]
 AVG_LEN = sum(sum(c.values()) for c in INDEX) / len(INDEX)
+# shortcut: repairs swapped letters only ("erfund" -> "refund"); use edit distance if real queries need more.
+ANAGRAMS = {"".join(sorted(w)): w for c in INDEX for w in c}
+
+
+def query_tokens(query):
+    return {w if any(w in c for c in INDEX) else ANAGRAMS.get("".join(sorted(w)), w) for w in tokens(query)}
 
 
 def search(query, k=TOP_K, k1=1.5, b=0.75):
@@ -38,7 +44,7 @@ def search(query, k=TOP_K, k1=1.5, b=0.75):
     scores = []
     for doc, counts in zip(DOCS, INDEX):
         length, score = sum(counts.values()), 0.0
-        for word in set(tokens(query)):
+        for word in query_tokens(query):
             df = sum(1 for c in INDEX if word in c)
             if counts[word]:
                 idf = math.log(1 + (len(DOCS) - df + 0.5) / (df + 0.5))
