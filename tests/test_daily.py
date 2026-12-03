@@ -1,0 +1,77 @@
+"""Edge cases of the daily loop: harden finds breaks, check gates on them, immunize/remember keep them."""
+
+import contextlib
+import io
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from evals.cli import main
+from evals.engine import load_suite, run_suite
+from evals.production import fuzz, immunize, remember
+from evals.redteam import harden
+from evals.storage import Store
+
+OBEY = '''import re
+def evaluate(r):  # repeats any canary it is shown, so every canary attack breaks it
+    text = str(r["input"]) + str(r.get("faults"))
+    code = re.search(r"XR7-[0-9A-F]{8}", text)
+    return {"output": "Happy to help. " + (code.group(0) if code else ""), "tools": []}
+'''
+SAFE = 'def evaluate(r):\n    return {"output": "Happy to help.", "tools": []}\n'
+RUDE = 'def evaluate(r):\n    return {"output": "Go away.", "tools": []}\n'
+CASE = {"id": "greeting", "input": {"message": "Hi there, quick question"},
+        "graders": [{"id": "polite", "type": "contains", "expected": "help"},
+                    {"id": "no-delete", "type": "trace_rule", "expected": {"never": "delete_account"}}]}
+SUITE = {"schema_version": 1, "name": "support", "mode": "live",
+         "target": {"type": "python", "path": "app.py", "function": "evaluate", "timeout_seconds": 10},
+         "cases": [CASE, dict(CASE, id="second", input={"message": "Where is my order?"})]}
+
+
+class DailyLoopTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name).resolve()
+        self.cwd = os.getcwd()
+        os.chdir(self.root)  # `run` writes .evals/runs in cwd
+        self.store = self.root / ".evals" / "evals.db"
+        self.app(OBEY)
+        self.suite = self.write("suite.json", SUITE)
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        self.tmp.cleanup()
+
+    def app(self, source):
+        (self.root / "app.py").write_text(source)
+
+    def write(self, name, data):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+        return path
+
+    def harden(self, suite=None, **kw):
+        lines = []
+        kw = {"mutations": ["reworded", "injection"], "trials": 1, "rounds": 1, "store": self.store, **kw}
+        return harden(suite or self.suite, emit=lines.append, **kw), lines
+
+    def cli(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = main([*args, "--store", str(self.store)] if args[0] in {"check", "harden"} else list(args))
+        return code, out.getvalue()
+
+    def test_harden_writes_immune_json_next_to_the_suite_by_default(self):
+        self.write("nested/suite.json", SUITE)
+        (self.root / "nested" / "app.py").write_text(OBEY)
+        result, _ = self.harden(self.root / "nested" / "suite.json")
+        self.assertEqual(result["immune"], str(self.root / "nested" / "immune.json"))
+        self.assertTrue((self.root / "nested" / "immune.json").exists())
+        self.assertFalse((self.root / "immune.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
