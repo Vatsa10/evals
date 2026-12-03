@@ -49,6 +49,31 @@ def reliability(result):
     return "\n".join(lines)
 
 
+def judge_lines(result):
+    """Each judge's verdicts beside its last calibration; warn when a gating judge is not trusted yet."""
+    lines = []
+    for judge in result.get("judge_calibration", []):
+        verdicts = [g for t in result["trials"] for g in t["graders"] if g["id"] == judge["grader_id"]]
+        line = f"Judge {judge['grader_id']}: {sum(g['status'] == 'passed' for g in verdicts)}/{len(verdicts)} passed; "
+        calibration = judge["calibration"]
+        if calibration is None:
+            line += "never calibrated: run evals calibrate"
+        else:
+            line += (f"calibrated TPR {calibration['tpr']:.0%} TNR {calibration['tnr']:.0%} "
+                     f"({calibration['created_at'][:10]})")
+            if judge["changed"]:
+                line += "; judge changed since calibration"
+        lines.append(line)
+        if not judge["advisory"]:
+            if calibration is None:
+                lines.append(f"Warning: gating judge {judge['grader_id']} was never calibrated; "
+                             'set "advisory": true until it is')
+            elif min(calibration["tpr"], calibration["tnr"]) < 0.8:
+                lines.append(f"Warning: gating judge {judge['grader_id']} calibrated below 80% TPR or TNR; "
+                             'set "advisory": true until it improves')
+    return "\n".join(lines)
+
+
 def breakdown(result):
     """Pass rate per fuzz variant, so it is clear where behaviour breaks, not just pass/fail."""
     rows = {}
@@ -347,7 +372,12 @@ def main(argv=None):
         elif args.command == "run":
             suite, root = load_suite(args.suite)
             store = Store(args.store)
-            result = save_run(store, run_suite(suite, root, args.trials))
+            result = run_suite(suite, root, args.trials)
+            from evals.calibration import judge_calibrations
+            judges = judge_calibrations(store, suite, root)
+            if judges:
+                result["judge_calibration"] = judges
+            result = save_run(store, result)
             alert_for_run(store, result)
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             path = args.output or Path(".evals/runs") / f"{stamp}-{uuid.uuid4().hex[:8]}.json"
@@ -355,6 +385,8 @@ def main(argv=None):
             counts = result["summary"]
             print(f"{result['suite']}: {counts['passed']} passed, {counts['failed']} failed, {counts['error']} errors")
             print(reliability(result))
+            if judges:
+                print(judge_lines(result))
             print(f"Report: {path.resolve()}")
             if breakdown(result):
                 print(breakdown(result))

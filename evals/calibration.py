@@ -77,3 +77,22 @@ def calibrate(path, *, store=None, tolerance=0.1, min_tpr=None, min_tnr=None):
         db.add("alerts", {"name": judge["id"], "status": "open", "calibration_id": record["id"],
                           "reason": "Judge calibration: " + "; ".join(problems)})
     return record
+
+
+def judge_calibrations(store, suite, root):
+    """Latest calibration of each advisory or custom judge in a suite, and whether the judge changed since."""
+    calibrations = store.list("calibrations", 1000)  # newest first
+    found = {}
+    for case in suite["cases"]:
+        for i, config in enumerate(case["graders"]):
+            judge_id = config.get("id", str(i + 1))
+            if not (config.get("advisory") or config["type"] == "custom") or judge_id in found:
+                continue  # shortcut: first config per grader id wins; split ids if one id hides different judges
+            latest = next((c for c in calibrations if c["name"] == judge_id), None)
+            info = {"grader_id": judge_id, "advisory": bool(config.get("advisory")),
+                    "judge_fingerprint": judge_fingerprint(config, Path(root)), "calibration": None, "changed": False}
+            if latest:
+                info["calibration"] = {k: latest.get(k) for k in ("id", "created_at", "tpr", "tnr", "judge_fingerprint")}
+                info["changed"] = latest.get("judge_fingerprint") != info["judge_fingerprint"]
+            found[judge_id] = info
+    return list(found.values())

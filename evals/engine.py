@@ -107,7 +107,9 @@ def source_digest(adapter, root):
 
 def judge_fingerprint(judge, root):
     """Pin the exact judge: config (model, rubric, version field) and adapter source."""
-    return digest({"judge": judge, "source": source_digest(judge.get("adapter"), root)})
+    # "advisory" says how a run uses the verdict, not what the judge is.
+    config = {k: v for k, v in judge.items() if k != "advisory"}
+    return digest({"judge": config, "source": source_digest(judge.get("adapter"), root)})
 
 
 def run_suite(suite, root, trials=None, *, target_invoker=None):
