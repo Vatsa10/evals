@@ -35,3 +35,13 @@ class BriefEdgeTests(unittest.TestCase):
         self.assertEqual(brief["constraints"], TEMPLATE["constraints"] | {"trials": 2})
         self.assertIsNone(TEMPLATE["assets"]["suite"])
         self.assertEqual(TEMPLATE["constraints"]["trials"], 1)
+
+    def test_update_merges_sections_and_replaces_lists(self):
+        create(self.path, answers={"success_criteria": ["first"],
+                                   "assets": {"entrypoint": "app.py:evaluate", "locked_files": ["a.txt"]}},
+               project_root=self.root)
+        result = update(self.path, {"success_criteria": ["second"], "assets": {"locked_files": ["b.txt"]}})
+        self.assertEqual(result["success_criteria"], ["second"])
+        self.assertEqual(result["assets"]["entrypoint"], "app.py:evaluate")
+        self.assertEqual(result["assets"]["locked_files"], ["b.txt"])
+        self.assertEqual(read_json(self.path), result)
