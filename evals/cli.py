@@ -335,6 +335,10 @@ def main(argv=None):
             print(f"Created demo fixture suite: {suite_path}")
             print("Replace the demo adapter and cases with your real application before assessing its quality.")
             print(f"Next: evals run {suite_path}")
+            print("Then, every day:")
+            print(f"  Before each commit and in CI:  evals check {suite_path}")
+            print(f"  Once your app is connected, find attacks that break it:  evals harden {suite_path} --brief \"...\"")
+            print("  Fix what harden found, verified against frozen criteria:  evals improve start <immune.json> ...")
         elif args.command == "doctor":
             print(f"Evals {__version__}; Python {sys.version.split()[0]}; runtime dependencies: none")
         elif args.command == "validate":
