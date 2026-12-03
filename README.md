@@ -403,7 +403,8 @@ six-case run across five system categories, with vision explicitly untested.
 - Improvement sessions freeze criteria, cap attempts, preserve source diffs,
   and verify the current application against the evaluated candidate.
 - Recorded observations have one trial. Replaying captures does not estimate
-  reliability. Confidence intervals and pass@k estimators are future work.
+  reliability. Live runs with `--trials` report pass^k with a 95% Wilson
+  interval; pass@k estimators are future work.
 
 ## Development and verification
 
