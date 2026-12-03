@@ -349,6 +349,14 @@ dropped. The checks decide success, never the attacker.
 [`examples/claude_agent/attacker.py`](examples/claude_agent/attacker.py) uses Claude.
 Exit code 1 means at least one goal was breached.
 
+Some attacks build trust over several turns before the payload. If your target reads
+`request["input"]["conversation"]` (earlier user turns, oldest first, before the final
+`message`), pass `--multi-turn`. The built-in attacker then also tries `rapport`,
+`escalating-authority` and `split-payload` conversations, and a model attacker may return
+`{"channel": "conversation", "turns": [...], "text": final}`. Without the flag nothing
+changes. A target that ignores the field would only see the final message, so leave the
+flag off for it. Kept breaches carry their turns and replay them.
+
 Before you trust an LLM judge, measure it against human labels:
 
 ```console
