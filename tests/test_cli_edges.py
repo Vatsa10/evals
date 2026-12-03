@@ -127,6 +127,22 @@ class CliEdgeTests(unittest.TestCase):
         self.assertTrue(err.startswith("evals: "))
         self.assertEqual(self.cli("validate", str(self.root / "absent.json"))[0], 2)
 
+    def test_report_reads_bom_json_and_summarize_writes_what_it_prints(self):
+        suite, report = self.root / "suite.json", self.root / "report.json"
+        suite.write_text(json.dumps(self.recorded(("a", "x", "/output"))))
+        self.assertEqual(self.cli("run", str(suite), "--output", str(report))[0], 0)
+        saved = json.loads(report.read_text())
+        bom = self.root / "bom.json"
+        bom.write_text(json.dumps(saved), encoding="utf-8-sig")
+        code, out, _ = self.cli("report", str(bom))
+        self.assertEqual((code, json.loads(out)), (0, saved))
+        summary = self.root / "summary.json"
+        code, out, _ = self.cli("summarize", str(report), "--output", str(summary))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(summary.read_text()), json.loads(out))
+        (self.root / "broken.json").write_text("{not json")
+        self.assertEqual(self.cli("report", str(self.root / "broken.json"))[0], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
