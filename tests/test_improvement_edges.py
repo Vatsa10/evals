@@ -207,3 +207,17 @@ class ImprovementEdgeTests(unittest.TestCase):
                 self.assertEqual(self.cli("improve", "finish", session), code)
                 decision = json.loads((session / "decision.json").read_text())
                 self.assertEqual(decision["status"], status)
+
+    def test_not_verified_leaves_session_open_and_closed_session_rejects_checks(self):
+        session = self.begin()
+        decision = finish(session)
+        self.assertEqual(decision["status"], "not_verified")
+        self.assertIsNone(decision["selected_attempt"])
+        self.assertEqual(load_session(session)[1]["status"], "active")
+        self.write_app("answer")
+        self.assertTrue(check(session, hypothesis="Fix after review")["ready"])
+        closed = finish(session)
+        self.assertEqual(closed["status"], "verified_improvement")
+        with self.assertRaisesRegex(ValueError, "already closed"):
+            check(session, hypothesis="Another try")
+        self.assertEqual(finish(session), closed)
