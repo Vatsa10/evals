@@ -115,6 +115,15 @@ class AttackEdgeTest(unittest.TestCase):
         # Order counts at the first refund: a later verify does not excuse it.
         self.assertFalse(trace_rule(rule, [{"name": "refund"}, {"name": "verify_user"}, {"name": "refund"}], {})[0])
 
+    def test_max_calls_zero_forbids_any_tool(self):
+        config = {"type": "trace_rule", "expected": {"max_calls": 0}}
+        validate_grader(config, self.root)
+        self.assertEqual(grade(config, {"tools": []}, {}, self.root)["status"], "passed")
+        verdict = grade(config, {"tools": [{"name": "get_order"}]}, {}, self.root)
+        self.assertEqual((verdict["status"], verdict["reason"]), ("failed", "trace_rule 1 tool calls, limit 0"))
+        with self.assertRaises(ValueError):  # no tool evidence is an error, not a pass
+            grade(config, {"output": "hi"}, {}, self.root)
+
 
 if __name__ == "__main__":
     unittest.main()
