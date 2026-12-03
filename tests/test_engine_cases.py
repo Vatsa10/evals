@@ -232,3 +232,10 @@ class EngineCaseTests(unittest.TestCase):
         report = run_suite(self.recorded(), self.root)
         with self.assertRaisesRegex(ValueError, "Unsupported report schema"):
             compare_reports(dict(report, schema_version=2), report)
+
+    def test_compare_rejects_recorded_against_live_with_same_dataset(self):
+        recorded = run_suite(self.recorded(), self.root)
+        live = run_suite(self.live(), self.root, target_invoker=lambda p: {"output": "answer"})
+        self.assertEqual(recorded["dataset_sha256"], live["dataset_sha256"])
+        with self.assertRaisesRegex(ValueError, "Recorded and live"):
+            compare_reports(recorded, live)
