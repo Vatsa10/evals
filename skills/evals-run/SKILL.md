@@ -12,3 +12,5 @@ The requested mode is **evaluate**. Preserve that scope when collecting missing
 requirements and executing the workflow.
 Do not ask again for facts already supplied. Do not run target calls or make
 application edits while critical intake questions are unanswered.
+For reliability, run `--trials 3 --min-reliability 0.9`. For robustness,
+`fuzz` and `immunize` are in scope; they add test cases, not app fixes.
