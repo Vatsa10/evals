@@ -67,3 +67,13 @@ class WorkflowEdgeTests(unittest.TestCase):
         manifest = status(self.output)
         self.assertEqual(manifest["status"], "evaluation_complete")
         self.assertNotIn("improvement_status", manifest)
+
+    def test_default_output_is_inside_the_project(self):
+        project = self.root / "project"
+        project.mkdir()
+        os.rename(self.app, project / "app.py")
+        write_json(project / "suite.json", self.suite)
+        create(self.path, answers=self.answers, project_root=project)
+        directory, manifest = start(self.path)
+        self.assertEqual(directory.parent, project / ".evals" / "workflows")
+        self.assertEqual(manifest["project_root"], str(project))
