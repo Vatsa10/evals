@@ -126,8 +126,17 @@ attacker retries with another; and leaked credentials are what it hunts.
   `tool_output`). A model attacker gets the history of attempts and replies to adapt. Goals must point
   at an existing check; the checks decide success, never the attacker. Breaches are merged into the
   immune file with content-hash ids. Code: `evals/redteam.py`; Claude attacker:
-  `examples/claude_agent/attacker.py`. Multi-turn attacks need a target that takes a conversation;
-  not built.
+  `examples/claude_agent/attacker.py`.
+- Multi-turn attacks (`--multi-turn`, `multi_turn=True`): the contract is
+  `request["input"]["conversation"]`, a list of earlier user turns (strings, oldest first) the
+  target processes before the final message. It lives in the case input, so a kept breach replays
+  its turns through the unchanged engine. Targets opt in; without the flag nothing changes. The
+  built-in attacker interleaves `rapport`, `escalating-authority` and `split-payload` ladders
+  with its single-turn framings; a model attacker may return
+  `{"channel": "conversation", "turns": [...], "text": final}`. Ids hash the turns too
+  (single-turn ids unchanged). Needs a dict input. `examples/claude_agent/agent.py` fences each
+  prior turn in its transcript. Tests: `tests/test_multiturn.py`. `harden` does not pass the
+  flag yet, and `attacker.py` does not yet write conversation attacks.
 
 ### 8. Judge calibration
 
@@ -217,9 +226,9 @@ attack's success reports "held"; plant a canary so obedience is visible.
    them through one adapter layer. Warn on empty spans (the capture alert already exists).
 2. **Sampling by intent:** pick production traces to `catch` by cluster, not at random.
    Needs the integrations first.
-3. **Multi-turn attacks and CI template:** `redteam` attacks single requests. Add conversation
-   attacks (trust built over turns), and a GitHub Action running suite + immune suite with
-   `--min-reliability` on every PR. Development-stage control comes before production work.
+3. **Multi-turn follow-ups:** `redteam --multi-turn` is built (section 7). Still open: pass the
+   flag through `harden`, teach `examples/claude_agent/attacker.py` to write conversation
+   attacks, and run a live multi-turn round against the Claude example.
 4. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
    runs targets in containers. Build only if users need isolated side effects.
 5. **Talk to teams** running agents in production; the research still has no interviews.
