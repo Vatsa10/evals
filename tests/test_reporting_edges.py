@@ -98,3 +98,10 @@ class ReportingEdgeTests(unittest.TestCase):
         rows = {r["id"]: r for r in summarize_report(self.report())["cases"]}
         self.assertEqual((rows["answer"]["status"], rows["answer"]["failed_graders"]), ("passed", []))
         self.assertEqual((rows["plain"]["status"], rows["plain"]["failed_graders"]), ("failed", ["correct"]))
+
+    def test_live_suite_rejects_non_measured_provenance(self):
+        suite = self.suite()
+        suite.update(mode="live", target={"type": "python", "path": "app.py"},
+                     provenance={"kind": "recorded"})
+        with self.assertRaisesRegex(ValueError, "Live adapter execution has measured provenance"):
+            validate_metadata(suite)
