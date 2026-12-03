@@ -143,6 +143,18 @@ class CliEdgeTests(unittest.TestCase):
         (self.root / "broken.json").write_text("{not json")
         self.assertEqual(self.cli("report", str(self.root / "broken.json"))[0], 2)
 
+    def test_compare_shared_only_exits_2_when_no_cases_are_shared(self):
+        suite, before, after = self.root / "suite.json", self.root / "before.json", self.root / "after.json"
+        suite.write_text(json.dumps(self.recorded(("old", "x", "/output"))))
+        self.cli("run", str(suite), "--output", str(before))
+        suite.write_text(json.dumps(self.recorded(("new", "x", "/output"))))
+        self.cli("run", str(suite), "--output", str(after))
+        output = self.root / "comparison.json"
+        code, out, _ = self.cli("compare", str(before), str(after), "--shared-only", "--output", str(output))
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(out)["shared_cases"], [])
+        self.assertEqual(json.loads(output.read_text()), json.loads(out))
+
 
 if __name__ == "__main__":
     unittest.main()
