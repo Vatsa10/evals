@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import time
 
+from evals.artifacts import read_json
 from evals.engine import compare_reports, load_suite, run_suite, validate_observation
 from evals.graders import validate_grader
 from evals.storage import Store
@@ -54,7 +55,7 @@ def monitor(suite_path, store=None, interval=60, iterations=None, baseline=None,
 
 def load_policy(path):
     path = Path(path).resolve()
-    policy = json.loads(path.read_text(encoding="utf-8-sig"))
+    policy = read_json(path)
     if not isinstance(policy, dict) or not isinstance(policy.get("graders"), list) or not policy["graders"]:
         raise ValueError("Online policy must contain a nonempty graders list")
     for grader in policy["graders"]:
