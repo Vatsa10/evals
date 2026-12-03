@@ -197,6 +197,15 @@ class DailyLoopTest(unittest.TestCase):
         code, _ = self.cli("immunize", "report.json", "--fuzzed", "fuzzed.json", "--output", "immune.json")
         self.assertEqual(code, 2)
 
+    def test_remember_dedupes_within_a_batch_and_across_calls(self):
+        suite, root = load_suite(self.suite)
+        first = remember(suite, root, [CASE, CASE, suite["cases"][1]], self.root / "immune.json")
+        self.assertEqual((first["added"], first["total"]), (["greeting", "second"], 2))
+        again = remember(suite, root, [suite["cases"][1], dict(CASE, id="third")], self.root / "immune.json")
+        self.assertEqual((again["added"], again["total"]), (["third"], 3))
+        self.assertEqual([c["id"] for c in load_suite(self.root / "immune.json")[0]["cases"]],
+                         ["greeting", "second", "third"])
+
 
 if __name__ == "__main__":
     unittest.main()
