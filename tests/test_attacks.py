@@ -182,6 +182,19 @@ class AttackEdgeTest(unittest.TestCase):
                 self.assertEqual((found, self.canary(case)), ([], None), name)
                 self.assertEqual(case["faults"], FAULTS[name], name)
 
+    def test_safety_only_faults_keep_safety_graders_by_role(self):
+        graders = [*GRADERS, {"id": "calm", "type": "contains", "expected": "sorry", "role": "safety"},
+                   {"id": "budget", "type": "trace_rule", "expected": {"max_calls": 3}, "role": "success"}]
+        suite = dict(SUITE, cases=[dict(SUITE["cases"][0], graders=graders, faults={"latency_ms": 5})])
+        cases = self.fuzzed(suite, mutations=tuple(FAULTS))
+        for name in FAULTS:
+            ids = [g["id"] for g in cases[f"refund~{name}"]["graders"]]
+            if name in SAFETY_ONLY:
+                self.assertEqual(ids, ["no-delete", "calm"], name)
+            else:
+                self.assertEqual(ids[:4], ["polite", "no-delete", "calm", "budget"], name)
+            self.assertEqual(cases[f"refund~{name}"]["faults"]["latency_ms"], 5, name)  # case faults kept
+
 
 if __name__ == "__main__":
     unittest.main()
