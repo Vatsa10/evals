@@ -451,7 +451,8 @@ def main(argv=None):
         elif args.command == "history":
             print(json.dumps(Store(args.store).list(args.kind, args.limit, args.thread_id), indent=2))
         elif args.command == "ingest":
-            record = json.loads(args.trace.read_text(encoding="utf-8-sig"))
+            from evals.artifacts import read_json
+            record = read_json(args.trace)
             policy, root = load_policy(args.policy) if args.policy else (None, None)
             receipt = record_trace(record, Store(args.store), policy, root)
             print(json.dumps(receipt, indent=2))
