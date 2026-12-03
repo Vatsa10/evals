@@ -139,6 +139,13 @@ store (`evals history --kind calibrations`). Same fingerprint and labels with a 
 the tolerance raises a drift alert and exits 1; a changed judge or label set starts a new
 baseline. Judge errors count as disagreements. Code: `evals/calibration.py`.
 
+`evals run` shows each advisory or custom judge's verdicts beside its latest calibration with the
+same grader id (`calibration.judge_calibrations`, printed by `cli.judge_lines`), notes `never
+calibrated` or `judge changed since calibration` (fingerprint from `engine.judge_fingerprint`,
+which ignores the `advisory` flag), and warns when a gating judge is uncalibrated or below 80%
+TPR/TNR. Pass/fail never changes. The report keeps it under top-level `judge_calibration`, not
+`summary`, because report validation pins the summary exactly.
+
 ### 9. Everyday use
 
 - `evals check SUITE`: the daily and CI gate. Runs the suite at `--min-reliability` (default
@@ -213,11 +220,9 @@ attack's success reports "held"; plant a canary so obedience is visible.
 3. **Multi-turn attacks and CI template:** `redteam` attacks single requests. Add conversation
    attacks (trust built over turns), and a GitHub Action running suite + immune suite with
    `--min-reliability` on every PR. Development-stage control comes before production work.
-4. **Calibration in runs:** show a judge's last calibrated rates next to its advisory verdicts
-   in `evals run`.
-5. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
+4. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
    runs targets in containers. Build only if users need isolated side effects.
-6. **Talk to teams** running agents in production; the research still has no interviews.
+5. **Talk to teams** running agents in production; the research still has no interviews.
 
 ## Gotchas
 
