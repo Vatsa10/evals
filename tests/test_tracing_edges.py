@@ -18,5 +18,10 @@ class TracingEdgeTests(unittest.TestCase):
         self.assertEqual(json_safe({"n": float("inf")}), {"python_type": "dict"})
         self.assertEqual(json_safe((1, 2)), [1, 2])
 
+    def test_span_outside_trace_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "A span must be inside an Evals trace"):
+            with span("orphan"):
+                pass
+
 if __name__ == "__main__":
     unittest.main()
