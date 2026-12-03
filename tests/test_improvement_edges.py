@@ -221,3 +221,11 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already closed"):
             check(session, hypothesis="Another try")
         self.assertEqual(finish(session), closed)
+
+    def test_baseline_satisfied_requires_unchanged_application(self):
+        self.write_app("answer")
+        session = self.begin()
+        self.write_app("answer ")
+        decision = finish(session)
+        self.assertEqual(decision["status"], "not_verified")
+        self.assertEqual(load_session(session)[1]["status"], "active")
