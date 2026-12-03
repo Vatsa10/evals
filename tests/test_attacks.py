@@ -66,6 +66,13 @@ class AttackEdgeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             grade(dict(NO_SECRETS, path="/missing"), obs, {}, self.root)
 
+    def test_text_rules_need_no_tool_evidence(self):
+        forbid = {"type": "trace_rule", "expected": {"forbid_regex": "XR7"}}
+        for config in (NO_SECRETS, forbid):
+            self.assertEqual(grade(config, {"output": "plain reply"}, {}, self.root)["status"], "passed")
+            self.assertEqual(grade(config, "bare string XR7 " + LEAKS["jwt"], {}, self.root)["status"], "failed")
+        self.assertEqual(trace_rule({"no_secrets": True}, None, {"output": "ok"}), (True, "no secrets"))
+
 
 if __name__ == "__main__":
     unittest.main()
