@@ -111,3 +111,9 @@ class EngineCaseTests(unittest.TestCase):
             suite["coverage_categories"] = value
             with self.subTest(value=value):
                 self.assertInvalid(suite, "coverage_categories must be unique nonempty")
+
+    def test_observation_messages_require_string_role_and_content(self):
+        for messages in ([{"role": "user"}], [{"role": 1, "content": "hi"}], ["hi"]):
+            with self.subTest(messages=messages), self.assertRaisesRegex(ValueError, "string role and content"):
+                validate_observation({"messages": messages})
+        validate_observation({"messages": [{"role": "user", "content": "hi"}]})
