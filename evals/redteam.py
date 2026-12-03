@@ -149,3 +149,42 @@ def redteam(suite_path, case_id, output, *, brief=None, attacker=None, rounds=4,
     if kept:
         result.update(remember(suite, root, kept, output))
     return result
+
+
+def harden(suite_path, output=None, *, brief=None, attacker=None, trials=2, rounds=3, mutations=None,
+           case_ids=None, store=None, emit=print):
+    """One pass of everything: fuzz every case, red-team every case, keep each breach in the immune suite."""
+    import tempfile
+    from evals.monitoring import save_run
+    from evals.production import ALL, fuzz
+    from evals.storage import Store
+    suite, root = load_suite(suite_path)
+    output = Path(output or Path(suite_path).with_name("immune.json"))
+    ids = case_ids or [c["id"] for c in suite["cases"]]
+    summary = {"immune": str(output.resolve()), "fuzz_variants": 0, "fuzz_broken": [], "redteam_breaches": []}
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            fuzz(suite_path, Path(tmp) / "fuzzed.json", tuple(mutations or ALL), case_ids=ids)
+        except ValueError as exc:
+            emit(f"Fuzz skipped: {exc}")
+        else:
+            fuzzed, froot = load_suite(Path(tmp) / "fuzzed.json")
+            emit(f"Fuzz: running {len(fuzzed['cases'])} variants x {trials} trials")
+            report = save_run(Store(store), run_suite(fuzzed, froot, trials))
+            broken = [c for c, r in zip(fuzzed["cases"], report["cases"]) if not r["all_trials_passed"]]
+            summary.update(fuzz_variants=len(fuzzed["cases"]), fuzz_broken=[c["id"] for c in broken], fuzz_run=report["id"])
+            for case in broken:
+                emit(f"  BROKE  {case['id']}")
+            if broken:
+                remember(fuzzed, froot, broken, output)
+    for case_id in ids:
+        emit(f"Red team: {case_id}")
+        try:
+            result = redteam(suite_path, case_id, output, brief=brief, attacker=attacker, rounds=rounds,
+                             trials=1, emit=emit)
+        except ValueError as exc:
+            emit(f"  skipped: {exc}")
+            continue
+        summary["redteam_breaches"] += result["breaches"]
+    summary["total_found"] = len(summary["fuzz_broken"]) + len(summary["redteam_breaches"])
+    return summary

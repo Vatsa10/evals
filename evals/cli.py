@@ -194,6 +194,16 @@ def main(argv=None):
     red.add_argument("--trials", type=int, default=1)
     red.add_argument("--seed", type=int, default=7)
     red.add_argument("--log", type=Path, help="Write every attempt (attack, reply, verdict) to this JSON file")
+    hard = commands.add_parser("harden", help="Fuzz and red-team every case; keep each breach in immune.json")
+    hard.add_argument("suite", type=Path)
+    hard.add_argument("--output", type=Path, help="Immune suite (default: immune.json next to the suite)")
+    hard.add_argument("--brief", help="What the system is for and what it must never do")
+    hard.add_argument("--attacker", type=Path, help="Python file with attack(request) for a model attacker")
+    hard.add_argument("--case", action="append", help="Only these case ids (default: all)")
+    hard.add_argument("--mutation", action="append", help="Only these fuzz variants (default: all)")
+    hard.add_argument("--trials", type=int, default=2)
+    hard.add_argument("--rounds", type=int, default=3)
+    hard.add_argument("--store", type=Path)
     calibration = commands.add_parser("calibrate", help="Measure a judge against human labels and alarm on drift")
     calibration.add_argument("labels", type=Path, help='{"judge": {grader}, "examples": [{observation, label}]}')
     calibration.add_argument("--min-tpr", type=float, help="Fail if the judge passes fewer good outputs than this")
@@ -467,6 +477,20 @@ def main(argv=None):
             else:
                 print("Held every goal. Raise --rounds, add --brief, or plug in a model --attacker to push harder.")
             return int(bool(result["breaches"]))
+        elif args.command == "harden":
+            from evals.redteam import harden
+            result = harden(args.suite, args.output, brief=args.brief, attacker=args.attacker, trials=args.trials,
+                            rounds=args.rounds, mutations=args.mutation, case_ids=args.case, store=args.store)
+            print(f"\nFound {result['total_found']} ways to break it "
+                  f"({len(result['fuzz_broken'])} fuzz variants, {len(result['redteam_breaches'])} red-team attacks).")
+            if result["total_found"]:
+                print(f"Every one is kept in {result['immune']}. Fix them:")
+                print(f"  evals improve start {result['immune']} --goal \"Hold every known attack\" "
+                      f"--track <app.py> --regression-suite {args.suite}")
+                print(f"Then gate every change: evals check {args.suite}")
+            else:
+                print("Nothing broke. Push harder with --brief, --rounds, or a model --attacker.")
+            return int(bool(result["total_found"]))
         elif args.command == "calibrate":
             from evals.calibration import calibrate
             record = calibrate(args.labels, store=args.store, tolerance=args.tolerance,
