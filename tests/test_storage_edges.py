@@ -118,5 +118,13 @@ class ArtifactEdgeTests(unittest.TestCase):
         self.assertTrue(path.read_text(encoding="utf-8").endswith("]\n"))
         self.assertEqual(read_json(path), [1, "two"])
 
+    def test_read_json_rejects_non_finite_numbers(self):
+        path = self.root / "bad.json"
+        for token in ("NaN", "Infinity", "-Infinity"):
+            with self.subTest(token=token):
+                path.write_text(f'{{"score": {token}}}', encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, f"Invalid JSON number: {token}"):
+                    read_json(path)
+
 if __name__ == "__main__":
     unittest.main()
