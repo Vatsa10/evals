@@ -289,6 +289,18 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("ALARM: drift: tpr fell from 100% to 80%", out)
 
+    def test_deterministic_contains_judge(self):
+        judge = {"id": "says-thanks", "type": "contains", "expected": "thanks"}
+        rows = [{"id": "a", "observation": {"output": "thanks!"}, "label": "pass"},
+                {"id": "b", "observation": {"output": "no"}, "label": "pass"},
+                {"id": "c", "observation": {"output": "go away"}, "label": "fail"},
+                {"id": "d", "observation": {}, "label": "fail"}]
+        record = calibrate(self.write({"judge": judge, "examples": rows}), store=self.store)
+        self.assertEqual((record["tpr"], record["tnr"], record["errors"]), (0.5, 0.5, 1))
+        self.assertEqual([r["id"] for r in record["disagreements"]], ["b", "d"])
+        again = calibrate(self.write({"judge": judge, "examples": rows}), store=self.store)
+        self.assertEqual((again["judge_fingerprint"], again["problems"]), (record["judge_fingerprint"], []))
+
 
 if __name__ == "__main__":
     unittest.main()
