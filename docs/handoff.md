@@ -172,15 +172,21 @@ attack's success reports "held"; plant a canary so obedience is visible.
 ## Research
 
 `reports/LLM evals practitioner pain points.md`, notes in
-`research_notes/LLM evals practitioner pain points/`. Evidence is thin: no Reddit, Hacker News
-or GitHub issue threads were reachable, so it rests on blogs, preprints and snippets. Rank is
-by source count, not frequency. Several arXiv IDs in the notes look wrong and are excluded
-from the report's citations.
+`research_notes/LLM evals practitioner pain points/`. Validated on 2026-12-03:
+`verification_2026-12-03.md` (arXiv table, tool findings) and `issue_tracker_evidence.md`
+(issue counts and URLs from the public GitHub API; `gh` was not logged in).
 
-Top pains: judge and metric instability breaking CI gates; golden dataset cold start and
-staleness; no trace-to-test bridge; rigid or loose trajectory grading; single runs overstating
-reliability. No source describes a tool that does production trace, live case, guarded fix and
-frozen-criteria verification.
+- arXiv: all 16 IDs resolve. 2605.04808 was the wrong paper; IPI-proxy is 2605.11868. Two
+  claims were reworded to match their abstracts. Nothing removed.
+- Issue evidence: a judge score straddling its threshold across reruns (deepeval #3110), NaN
+  errors dropping out of averages (ragas #2992, 156 "nan" hits), and a request for "pass 8 of 10
+  repeats" in CI (promptfoo #5847). Reliability moved up to 3rd; trace-to-test moved down to 5th,
+  because no issue asks for it directly.
+- Fault injection elsewhere: promptfoo 0.127.0 (prompt-variable injection, MCP tool poisoning,
+  web injection), PyRIT v1.2.1 (XPIA workflow, tool-call scorer over OpenTelemetry spans),
+  Inspect 0.3.294 (passes real tool errors through). None inject timeouts, rate limits or schema
+  drift, and none turn breaches into a growing regression suite.
+- Still missing: issue comment threads, Reddit/HN, and interviews with teams.
 
 ## Open items, in order
 
