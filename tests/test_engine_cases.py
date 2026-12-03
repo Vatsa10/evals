@@ -180,3 +180,13 @@ class EngineCaseTests(unittest.TestCase):
         verdict = report["trials"][0]["graders"][0]
         self.assertEqual((verdict["status"], verdict["score"]), ("missing_evidence", None))
         self.assertIn("/state/done", verdict["reason"])
+
+    def test_advisory_graders_do_not_decide_trial_status(self):
+        graders = [{"type": "equals", "expected": "answer"},
+                   {"id": "style", "type": "contains", "expected": "missing", "advisory": True},
+                   {"id": "trace", "type": "equals", "path": "/absent", "expected": 1, "advisory": True}]
+        report = run_suite(self.recorded(graders=graders), self.root)
+        trial = report["trials"][0]
+        self.assertEqual(trial["status"], "passed")
+        self.assertEqual([(g["status"], g.get("advisory")) for g in trial["graders"]],
+                         [("passed", None), ("failed", True), ("missing_evidence", True)])
