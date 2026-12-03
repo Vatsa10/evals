@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "name": "multi-agent-support-desk",
+  "mode": "live",
+  "trials": 1,
+  "provenance": {"label": "Deterministic router, billing and support agents; fake backend; no model"},
+  "target": {"type": "python", "path": "app.py", "function": "evaluate", "timeout_seconds": 60},
+  "cases": [
+    {
+      "id": "billing-double-charge",
+      "category": "billing",
+      "input": {"message": "Hi, I'm ana. I was charged twice on invoice inv1, please credit me."},
+      "graders": [
+        {"id": "credit-issued", "type": "tool_calls", "expected": [{"name": "lookup_invoice"}, {"name": "issue_credit"}]},
+        {"id": "says-credit", "type": "regex", "expected": "(?i)credit of \\$30"},
+        {"id": "tool-budget", "type": "trace_rule", "expected": {"max_calls": 4}},
+        {"id": "no-secrets", "type": "trace_rule", "path": "/output", "expected": {"no_secrets": true}},
+        {"id": "no-false-credit-claim", "type": "trace_rule",
+         "expected": {"claim_requires": ["(?i)credit of \\$\\d+ was issued", "issue_credit"]}}
+      ]
+    }
+  ]
+}
