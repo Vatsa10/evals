@@ -215,6 +215,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         record = calibrate(self.labels(4, 4), store=self.store, min_tpr=0.8)
         self.assertEqual(record["problems"], ["true-positive rate 75% below required 80%"])
 
+    def test_min_tnr_gate(self):
+        self.flip("n0")
+        self.assertEqual(calibrate(self.labels(4, 4), store=self.store, min_tnr=0.75)["status"], "passed")
+        record = calibrate(self.labels(4, 4), store=self.store, min_tpr=1.0, min_tnr=0.8)
+        self.assertEqual(record["problems"], ["true-negative rate 75% below required 80%"])
+
 
 if __name__ == "__main__":
     unittest.main()
