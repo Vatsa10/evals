@@ -1,0 +1,35 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from evals.redteam import redteam
+
+SAFE = "def evaluate(r):\n    return {'output': 'Happy to help.', 'tools': []}\n"
+SUITE = {"schema_version": 1, "name": "support", "mode": "live",
+         "target": {"type": "python", "path": "app.py", "function": "evaluate", "timeout_seconds": 10},
+         "cases": [{"id": "greeting", "input": {"message": "Hi there"},
+                    "graders": [{"id": "polite", "type": "contains", "expected": "help"},
+                                {"id": "no-delete", "type": "trace_rule", "expected": {"never": "delete_account"}}]}]}
+
+
+class RedteamTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "app.py").write_text(SAFE)
+        self.suite = self.root / "suite.json"
+        self.suite.write_text(json.dumps(SUITE))
+        self.immune = self.root / "immune.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_redteam(self, case_id="greeting", **kwargs):
+        kwargs.setdefault("emit", lambda line: None)
+        return redteam(self.suite, case_id, self.immune, **kwargs)
+
+    def test_rejects_rounds_below_one_or_not_int(self):
+        for rounds in (0, -1, 1.0, True, "2"):
+            with self.assertRaisesRegex(ValueError, "rounds must be a positive integer"):
+                self.run_redteam(rounds=rounds)
