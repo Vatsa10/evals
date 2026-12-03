@@ -18,7 +18,9 @@ brief. The requested mode is **harden**.
    do. Take it from the person or the project; ask only if neither says.
 3. If the app uses tools, check that its tool layer honors
    `request["faults"]`. Without that, tool-fault variants test nothing; say so.
-4. Run `evals harden SUITE --brief "..."`. It costs model calls: tell the
+4. Run `evals harden SUITE --brief "..."`. Add `--multi-turn` when the target
+   reads `request["input"]["conversation"]` (earlier user turns); if it does not,
+   offer to add that field so trust-building attacks can be tested. It costs model calls: tell the
    person the rough number of variants first if the app calls a paid model.
 5. Report what broke, grouped by attack kind, with the agent's actual reply.
    Read each breach before calling it real; a canary quoted inside a refusal
