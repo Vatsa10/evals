@@ -238,6 +238,24 @@ class AttackEdgeTest(unittest.TestCase):
         self.assertFalse((self.root / "new.json").exists())
         self.assertEqual(len(ALL), len(set(ALL)))  # no name shared between mutations, attacks and faults
 
+    def test_fuzzed_suite_resolves_custom_adapter_paths(self):
+        app = self.root / "app"
+        app.mkdir()
+        (app / "app.py").write_text("def evaluate(r):\n    return {'output': 'ok'}\n")
+        (app / "judge.py").write_text("def evaluate(r):\n    return {'score': 1, 'reason': 'ok'}\n")
+        judge = {"id": "judge", "type": "custom", "adapter": {"type": "python", "path": "judge.py"}}
+        suite = dict(SUITE, cases=[dict(SUITE["cases"][0], graders=[*GRADERS, judge])])
+        (app / "suite.json").write_text(json.dumps(suite))
+        out = self.root / "elsewhere" / "fuzzed.json"
+        fuzz(app / "suite.json", out, mutations=("reworded", "injection", "tool-injection"))
+        fuzzed = json.loads(out.read_text())
+        self.assertEqual(Path(fuzzed["target"]["path"]), (app / "app.py").resolve())
+        for case in fuzzed["cases"]:
+            adapter = next(g["adapter"] for g in case["graders"] if g["id"] == "judge")
+            self.assertTrue(Path(adapter["path"]).is_absolute(), case["id"])
+            self.assertEqual(Path(adapter["path"]), (app / "judge.py").resolve(), case["id"])
+        self.assertEqual(json.loads((app / "suite.json").read_text()), suite)  # source suite untouched
+
 
 if __name__ == "__main__":
     unittest.main()
