@@ -53,5 +53,9 @@ class AdapterEdgeTests(unittest.TestCase):
         result = invoke(config, {"input": "hi"}, self.root)
         self.assertEqual(result, {"exe": sys.executable, "in": {"input": "hi"}})
 
+    def test_command_runs_in_suite_root(self):
+        config = self.command('import json,os\nprint(json.dumps(os.getcwd()))\n')
+        self.assertEqual(Path(invoke(config, {}, self.root)).resolve(), self.root.resolve())
+
 if __name__ == "__main__":
     unittest.main()
