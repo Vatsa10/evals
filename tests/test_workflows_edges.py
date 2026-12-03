@@ -97,3 +97,10 @@ class WorkflowEdgeTests(unittest.TestCase):
             start(self.path, output=self.output)
         invoke.assert_not_called()
         self.assertFalse(self.output.exists())
+
+    def test_evaluate_mode_ignores_regression_suites(self):
+        self.brief(assets={"suite": "suite.json", "regression_suites": ["missing.json"]},
+                   constraints={"max_target_calls": 1})
+        _, manifest = start(self.path, output=self.output)
+        self.assertEqual(manifest["planned_target_calls"], 1)
+        self.assertEqual(manifest["summary"]["failed"], 1)
