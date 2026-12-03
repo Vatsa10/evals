@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from evals.importers import from_langfuse, from_otel, otel_attribute
+from evals.importers import from_langfuse, from_langsmith, from_otel, otel_attribute
 
 FIXTURES = Path(__file__).parent / "fixtures" / "traces"
 
@@ -55,6 +55,15 @@ class ImporterTests(unittest.TestCase):
     def test_langfuse_tool_spans_become_tool_calls(self):
         chat = from_langfuse(FIXTURES / "langfuse.json")[0]
         self.assertEqual(chat["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
+
+    def test_langsmith_runs_group_into_traces(self):
+        chat, failed, empty = from_langsmith(FIXTURES / "langsmith.jsonl")
+        self.assertEqual((chat["name"], chat["input"], chat["thread_id"]),
+                         ("support_agent", "Where is order 1234?", "thread-42"))
+        self.assertEqual(chat["observation"]["output"], "Order 1234 shipped yesterday.")
+        self.assertEqual([m["role"] for m in chat["observation"]["messages"]], ["user", "assistant", "tool", "assistant"])
+        self.assertEqual((failed["input"], failed["thread_id"]), ("Refund order 99", "thread-43"))
+        self.assertEqual((empty["input"], empty["observation"]), (None, {}))
 
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
