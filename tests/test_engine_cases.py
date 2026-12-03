@@ -208,3 +208,10 @@ class EngineCaseTests(unittest.TestCase):
         case = report["cases"][0]
         self.assertEqual((case["any_trial_passed"], case["all_trials_passed"]), (False, False))
         self.assertEqual(report["summary"]["pass_all_trials"], 0)
+
+    def test_dataset_digest_ignores_observations_but_suite_digest_does_not(self):
+        before = run_suite(self.recorded(), self.root)
+        after = run_suite(self.recorded({"output": "other"}), self.root)
+        self.assertEqual(before["dataset_sha256"], after["dataset_sha256"])
+        self.assertEqual(before["case_contracts"], after["case_contracts"])
+        self.assertNotEqual(before["suite_sha256"], after["suite_sha256"])
