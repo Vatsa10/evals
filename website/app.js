@@ -196,7 +196,7 @@
         ['Start a new session', 'Open Claude Code in the application you want to evaluate.', 'claude'],
         ['Ask for meaningful checks', 'Invoke the installed skill and describe your expected behavior.', '/evals:evals Inspect this app, create evaluations for its\nreal behavior, run them, and explain any failures.']
       ],
-      note: 'Uses the bundled engine. Python 3.11+ required.', link: 'https://github.com/Vatsa10/evals#1-use-with-claude-code-or-codex', linkText: 'Plugin setup ↗'
+      note: 'Uses the bundled engine. Python 3.11+ required.', link: 'https://github.com/Vatsa10/evals/blob/main/docs/plugin.md', linkText: 'Plugin setup ↗'
     },
     python: {
       kicker: 'THE MANUAL ROUTE', title: 'Your code. Your definition of good.', badge: 'PYTHON SDK',
