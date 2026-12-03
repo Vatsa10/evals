@@ -51,3 +51,8 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         report["cases"][1]["errors"] = 1
         self.assertRejected(report, "Case summary disagrees")
+
+    def test_rejects_passing_trial_without_grader_evidence(self):
+        report = self.report()
+        report["trials"][0]["graders"] = []
+        self.assertRejected(report, "require grader evidence")
