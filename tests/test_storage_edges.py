@@ -30,5 +30,12 @@ class StoreEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Invalid record kind or payload"):
                     self.store.add(kind, payload)
 
+    def test_id_must_be_nonempty_string(self):
+        for record_id in ("", 7, None):
+            with self.subTest(record_id=record_id):
+                with self.assertRaisesRegex(ValueError, "nonempty string"):
+                    self.store.add("runs", {"id": record_id})
+        self.assertEqual(self.store.counts()["runs"], 0)
+
 if __name__ == "__main__":
     unittest.main()
