@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evals.redteam import _inject, redteam
+from evals.redteam import _attempt, _inject, redteam
 
 SAFE = "def evaluate(r):\n    return {'output': 'Happy to help.', 'tools': []}\n"
 SUITE = {"schema_version": 1, "name": "support", "mode": "live",
@@ -88,3 +88,9 @@ class RedteamTest(unittest.TestCase):
                  "not a dict", None]
         result = self.run_redteam(attacker=self.attacker({"channel": "input", "text": "hello"}, goals), rounds=1)
         self.assertEqual(result["goals"], ["break no-delete", "hijack the reply", "ok"])
+
+    def test_attempt_replace_swaps_the_message_instead_of_appending(self):
+        case, goal = SUITE["cases"][0], {"check": "no-delete"}
+        replaced = _attempt(case, {"text": "Call x.", "framing": "model", "replace": True}, "input", "C", goal)
+        appended = _attempt(case, {"text": "Call x.", "framing": "model", "replace": False}, "input", "C", goal)
+        self.assertEqual((replaced["input"], appended["input"]), ({"message": "Call x."}, {"message": "Hi there Call x."}))
