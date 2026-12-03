@@ -445,7 +445,8 @@ def main(argv=None):
                 return 2
             return int(bool(difference["regressions"] or difference["metric_regressions"]) or difference["candidate_errors"] > 0)
         elif args.command == "monitor":
-            baseline = json.loads(args.baseline.read_text(encoding="utf-8-sig")) if args.baseline else None
+            from evals.artifacts import read_json
+            baseline = read_json(args.baseline) if args.baseline else None
             return monitor(args.suite, Store(args.store), args.interval, args.iterations, baseline)
         elif args.command == "history":
             print(json.dumps(Store(args.store).list(args.kind, args.limit, args.thread_id), indent=2))
