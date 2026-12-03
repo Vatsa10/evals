@@ -259,3 +259,10 @@ class ImprovementEdgeTests(unittest.TestCase):
         self.assertEqual(attempt["status"], "error")
         self.assertFalse(attempt["ready"])
         self.assertFalse((session / ".lock").exists())
+
+    def test_engine_change_invalidates_the_session(self):
+        session = self.begin()
+        with patch("evals.improvement.engine_hash", return_value="different"), \
+                self.assertRaisesRegex(ValueError, "engine changed"):
+            check(session, hypothesis="Fix with a new engine")
+        self.assertEqual(load_session(session)[1]["attempts"], [])
