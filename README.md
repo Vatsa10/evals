@@ -15,6 +15,25 @@ for a guided introduction to the repository and its architecture.
 The static landing page lives in `website/`. See the
 [preview and GitHub Pages deployment guide](docs/website.md).
 
+## Use it every day
+
+```console
+pip install "git+https://github.com/Vatsa10/evals"
+evals init evaluations                      # once: connect app.py, write cases and rules
+evals check evaluations/suite.json          # every change, and in CI: suite + immune suite
+evals harden evaluations/suite.json --brief "what it is for, what it must never do"
+                                            # weekly: fuzz and red-team, keep every breach
+evals improve start evaluations/immune.json --goal "Hold every known attack" \
+  --track app.py --regression-suite evaluations/suite.json   # fix under frozen criteria
+```
+
+`harden` attacks your app the way a persistent attacker would. It tries injected
+instructions, fake admin messages, jailbreaks, encoded text and broken tools,
+and changes approach after each refusal. Every attack that works goes into
+`immune.json`, and `check` fails until your app holds it. The full routine is in
+[Using Evals every day](docs/daily-use.md). The CI template is
+[`examples/ci/evals.yml`](examples/ci/evals.yml).
+
 ## Choose how to use it
 
 | Offering | What you do | What Evals provides |
