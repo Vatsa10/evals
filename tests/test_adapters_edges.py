@@ -22,5 +22,13 @@ class AdapterEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "timeout_seconds must be a positive finite number"):
                     validate_adapter({"type": "command", "argv": ["x"], "timeout_seconds": timeout}, self.root)
 
+    def test_adapter_must_be_object_of_known_type(self):
+        with self.assertRaisesRegex(ValueError, "Adapter must be an object"):
+            validate_adapter(["command"], self.root)
+        for kind in (None, "shell", "Python"):
+            with self.subTest(kind=kind):
+                with self.assertRaisesRegex(ValueError, "Unknown adapter type"):
+                    validate_adapter({"type": kind}, self.root)
+
 if __name__ == "__main__":
     unittest.main()
