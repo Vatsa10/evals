@@ -145,3 +145,13 @@ class WorkflowEdgeTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             start(self.path, output=self.output)
         self.assertFalse(self.output.exists())
+
+    def test_report_mode_compares_baseline_and_candidate(self):
+        write_json(self.root / "baseline.json", run_suite(self.suite, self.root))
+        self.write_app("answer")
+        write_json(self.root / "candidate.json", run_suite(self.suite, self.root))
+        self.brief(mode="report", assets={"reports": ["baseline.json", "candidate.json"]})
+        _, manifest = start(self.path, output=self.output)
+        self.assertEqual(manifest["status"], "report_ready")
+        self.assertTrue(Path(manifest["report_site"]["index"]).is_file())
+        self.assertEqual(read_json(self.output / "workflow.json")["status"], "report_ready")
