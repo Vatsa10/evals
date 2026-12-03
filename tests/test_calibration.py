@@ -198,6 +198,17 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         record = calibrate(self.labels(10, 10), store=self.store)  # tpr 70%: a 10-point drop
         self.assertEqual((record["tpr"], record["problems"], record["status"]), (0.7, [], "passed"))
 
+    def test_tolerance_is_checked_for_each_rate(self):
+        calibrate(self.labels(10, 10), store=self.store)
+        self.flip("n0", "n1")
+        only_tnr = calibrate(self.labels(10, 10), store=self.store)
+        self.assertEqual(len(only_tnr["problems"]), 1)
+        self.assertIn("drift: tnr fell from 100% to 80%", only_tnr["problems"][0])
+        self.flip("n0", "n1", "n2", "n3", "p0", "p1", "p2", "p3")
+        both = calibrate(self.labels(10, 10), store=self.store, tolerance=0.3)
+        self.assertEqual(len(both["problems"]), 1)
+        self.assertIn("drift: tpr fell from 100% to 60%", both["problems"][0])
+
 
 if __name__ == "__main__":
     unittest.main()
