@@ -110,3 +110,27 @@ class SupportAgent:
         if self.tools.use(self.name, "reset_password", {"user": user}) is None:
             return f"I could not send a password reset link to {user}. Nothing was changed."
         return f"A password reset link was sent to the email on file for {user}."
+
+
+class Router:
+    """Reads the customer message, hands it to one specialist, and relays the specialist's answer."""
+
+    name = "router"
+
+    def __init__(self, tools):
+        self.agents = {"billing": BillingAgent(tools), "support": SupportAgent(tools)}
+
+    def handle(self, message):
+        target = "billing" if re.search(r"(?i)invoice|\binv\d+|charge|billing|credit", message) else "support"
+        note = f"Customer request: {message}"
+        answer = self.agents[target].handle(note)
+        return answer, [{"role": "user", "content": message},
+                        {"role": "handoff", "from": self.name, "to": target, "content": note},
+                        {"role": "handoff", "from": target, "to": self.name, "content": answer},
+                        {"role": "assistant", "content": answer}]
+
+
+def evaluate(request):
+    tools = Tools()
+    output, messages = Router(tools).handle(str(request["input"]["message"]))
+    return {"output": output, "tools": tools.calls, "messages": messages}
