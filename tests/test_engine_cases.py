@@ -140,3 +140,9 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual(seen, [1, 2, 3])
         self.assertEqual(report["summary"]["total"], 3)
         self.assertEqual(suite["trials"], 5)
+
+    def test_recorded_mode_runs_one_trial_without_target_duration(self):
+        report = run_suite(self.recorded(), self.root)
+        self.assertEqual([(t["trial"], t["target_duration_ms"]) for t in report["trials"]], [(1, None)])
+        self.assertIsNone(report["target"])
+        self.assertIsNone(report["target_source_sha256"])
