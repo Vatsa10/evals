@@ -170,6 +170,13 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("Check: FAIL", out)
 
+    def test_immunize_rejects_a_report_from_another_suite(self):
+        fuzz(self.suite, self.root / "fuzzed.json", ("injection",))
+        self.write("report.json", {"cases": [{"id": "elsewhere", "all_trials_passed": False}]})
+        with self.assertRaisesRegex(ValueError, "does not match the fuzzed suite"):
+            immunize(self.root / "report.json", self.root / "fuzzed.json", self.root / "immune.json")
+        self.assertFalse((self.root / "immune.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
