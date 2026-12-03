@@ -105,3 +105,13 @@ class ReportingEdgeTests(unittest.TestCase):
                      provenance={"kind": "recorded"})
         with self.assertRaisesRegex(ValueError, "Live adapter execution has measured provenance"):
             validate_metadata(suite)
+
+    def test_provenance_ignores_malformed_adapter_metadata(self):
+        suite = self.suite()
+        suite.update(mode="live", target={"type": "python", "path": "app.py"})
+        for case in suite["cases"]:
+            del case["observation"]
+        metadata = iter(["not a dict", {"provider": "", "model_ids": ["m1", 3, ""], "model_mode": 5}])
+        report = run_suite(suite, self.root, target_invoker=lambda p: {"output": "correct", "metadata": next(metadata)})
+        self.assertEqual(report["provenance"]["adapter_reported"], {"providers": [], "model_ids": ["m1"], "model_modes": []})
+        self.assertEqual(report["provenance"]["kind"], "measured")
