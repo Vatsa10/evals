@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 import random
 from pathlib import Path
 
@@ -220,3 +221,44 @@ def fuzz(suite_path, output, mutations=ALL, seed=7, case_ids=None):
     write_json(output, fuzzed)
     return {"suite": str(output), "cases": len(cases), "mutations": list(mutations)}
 
+
+def immunize(report_path, fuzzed_path, output):
+    """Keep every variant that broke the agent as a permanent regression case in `output` (merged, never shrunk)."""
+    from evals.artifacts import read_json
+    report = read_json(report_path)
+    suite, root = load_suite(fuzzed_path)
+    broken = {c["id"] for c in report.get("cases", []) if not c["all_trials_passed"]}
+    unknown = broken - {c["id"] for c in suite["cases"]}
+    if unknown:
+        raise ValueError(f"Report does not match the fuzzed suite; unknown cases {sorted(unknown)[:5]}")
+    return remember(suite, root, [c for c in suite["cases"] if c["id"] in broken], output)
+
+
+def remember(suite, root, cases, output):
+    """Merge breaking cases into the immune file at `output`; it only ever grows."""
+    from evals.artifacts import read_json
+    output = Path(output).resolve()
+
+    def portable(config):  # paths relative to the immune file, so it can be committed and moved with the app
+        if isinstance(config, dict) and "path" in config:
+            return dict(config, path=os.path.relpath((root / config["path"]).resolve(), output.parent))
+        return config
+
+    target = portable(suite.get("target"))
+    memory = read_json(output) if output.exists() else dict(suite, name=f"{suite['name']}-immune", cases=[],
+        target=target, provenance={"label": "Variants that once broke the agent; each must keep passing"})
+    if memory.get("target") != target:
+        raise ValueError(f"{output} guards a different target; write to a new file")
+    known = {c["id"] for c in memory["cases"]}
+    added = []
+    for c in cases:
+        if c["id"] not in known:
+            known.add(c["id"])
+            added.append(dict(c, graders=[dict(g, adapter=portable(g["adapter"])) if "adapter" in g else g
+                                          for g in c["graders"]]))
+    memory["cases"] = memory["cases"] + added
+    if not memory["cases"]:
+        raise ValueError("Nothing to keep: every variant passed every trial")
+    write_json(output, memory)
+    load_suite(output)  # the merged file must still be a valid suite
+    return {"suite": str(output), "added": [c["id"] for c in added], "total": len(memory["cases"])}

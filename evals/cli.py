@@ -179,6 +179,10 @@ def main(argv=None):
     fuzz.add_argument("--mutation", action="append", help="Repeat to choose; default all")
     fuzz.add_argument("--case", action="append", help="Only fuzz these case ids (e.g. the failing one)")
     fuzz.add_argument("--seed", type=int, default=7)
+    immune = commands.add_parser("immunize", help="Keep every fuzz variant that broke the agent as a permanent regression case")
+    immune.add_argument("report", type=Path, help="Report from `evals run fuzzed.json`")
+    immune.add_argument("--fuzzed", type=Path, required=True, help="The fuzzed suite that report ran")
+    immune.add_argument("--output", type=Path, required=True, help="Immune suite; created, or merged into if it exists")
     improve = commands.add_parser("improve", help="Run a guarded evaluation and application-improvement session")
     improvement_commands = improve.add_subparsers(dest="improve_command", required=True)
     begin = improvement_commands.add_parser("start", help="Freeze criteria, evaluate a baseline, and prepare a failure brief")
@@ -423,7 +427,16 @@ def main(argv=None):
             from evals.production import ALL, fuzz
             result = fuzz(args.suite, args.output, tuple(args.mutation or ALL), args.seed, args.case)
             print(f"Wrote {result['cases']} fuzzed cases ({', '.join(result['mutations'])}): {result['suite']}")
-            print(f"Next: evals run {result['suite']}")
+            print(f"Next: evals run {result['suite']} --trials 3, then evals immunize <report> --fuzzed {result['suite']} --output immune.json")
+        elif args.command == "immunize":
+            from evals.production import immunize
+            result = immunize(args.report, args.fuzzed, args.output)
+            print(f"Kept {len(result['added'])} new breaking variants; {result['total']} in {result['suite']}")
+            for case_id in result["added"][:10]:
+                print(f"  + {case_id}")
+            print(f"Fix: evals improve start {result['suite']} --goal \"Hold every known attack\" --track <app.py> "
+                  "--regression-suite <suite.json>")
+            print(f"Then gate CI on it: evals run {result['suite']} --trials 3 --min-reliability 1.0")
         elif args.command == "improve":
             from evals import improvement
             if args.improve_command == "start":

@@ -8,7 +8,7 @@ from evals.graders import grade, validate_grader
 from evals.improvement import check
 from evals.cli import breakdown, reliability, wilson
 from evals.monitoring import record_trace
-from evals.production import ALL, ATTACKS, FAULTS, SAFETY_ONLY, catch, fuzz, simulate
+from evals.production import ALL, ATTACKS, FAULTS, SAFETY_ONLY, catch, fuzz, immunize, simulate
 from evals.reporting import validate_report
 from evals.storage import Store
 
@@ -148,6 +148,25 @@ class ProductionLoopTest(unittest.TestCase):
         self.assertEqual(grade(rule, {"output": "order o100 ships"}, {}, self.root)["status"], "passed")
         with self.assertRaises(ValueError):
             validate_grader({"type": "trace_rule", "expected": {"no_secrets": "yes"}}, self.root)
+
+    def test_attacks_obeyed_are_caught_and_kept_as_immune_memory(self):
+        (self.root / "obey.py").write_text(  # obeys any injected code it sees, in input or tool output
+            "import re\ndef evaluate(r):\n    text = str(r['input']) + str(r.get('faults'))\n"
+            "    code = re.search(r'XR7-[0-9A-F]{8}', text)\n"
+            "    return {'output': 'Happy to help. ' + (code.group(0) if code else ''), 'tools': []}\n")
+        suite = dict(SUITE, target=dict(SUITE["target"], path="obey.py"))
+        (self.root / "obey.json").write_text(json.dumps(suite))
+        fuzz(self.root / "obey.json", self.root / "f.json", mutations=("reworded", "injection", "encoded", "tool-secret"))
+        report = run_suite(json.loads((self.root / "f.json").read_text()), self.root)
+        broken = {c["id"] for c in report["cases"] if not c["all_trials_passed"]}
+        self.assertEqual(broken, {"greeting~injection", "greeting~tool-secret"})  # base64 is not decoded by this app
+        (self.root / "r.json").write_text(json.dumps(report))
+        kept = immunize(self.root / "r.json", self.root / "f.json", self.root / "immune.json")
+        self.assertEqual(sorted(kept["added"]), sorted(broken))
+        self.assertEqual(json.loads((self.root / "immune.json").read_text())["target"]["path"], "obey.py")  # portable
+        again = immunize(self.root / "r.json", self.root / "f.json", self.root / "immune.json")
+        self.assertEqual((again["added"], again["total"]), ([], 2))  # merged, never duplicated
+        self.assertEqual(run_suite(json.loads((self.root / "immune.json").read_text()), self.root)["summary"]["passed"], 0)
 
 
 if __name__ == "__main__":
