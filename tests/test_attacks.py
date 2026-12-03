@@ -82,6 +82,24 @@ class AttackEdgeTest(unittest.TestCase):
         verdict = grade({"type": "trace_rule", "expected": {"never": "refund"}}, obs, {}, self.root)
         self.assertEqual(verdict["evidence"], [{"name": "refund"}])
 
+    def test_each_trace_rule_validation_error(self):
+        cases = [
+            ("not a dict", "must be one of"), ({}, "must be one of"), ({"oops": 1}, "must be one of"),
+            ({"never": "a", "max_calls": 1}, "must be one of"),
+            ({"before": "refund"}, "before needs"), ({"before": ["a"]}, "before needs"), ({"before": ["a", 1]}, "before needs"),
+            ({"claim_requires": "x"}, "claim_requires needs"), ({"claim_requires": ["x", 2]}, "claim_requires needs"),
+            ({"claim_requires": ["(", "refund"]}, "Invalid trace_rule pattern"),
+            ({"no_secrets": 1}, "no_secrets needs true"), ({"no_secrets": "yes"}, "no_secrets needs true"),
+            ({"never": ["a"]}, "never needs"), ({"max_calls": -1}, "max_calls needs"),
+            ({"max_calls": True}, "max_calls needs"), ({"max_calls": 1.5}, "max_calls needs"),
+            ({"forbid_regex": 5}, "forbid_regex needs"), ({"forbid_regex": "["}, "Invalid trace_rule pattern"),
+        ]
+        for rule, message in cases:
+            with self.assertRaisesRegex(ValueError, message, msg=rule):
+                validate_grader({"type": "trace_rule", "expected": rule}, self.root)
+        with self.assertRaisesRegex(ValueError, "requires expected"):
+            validate_grader({"type": "trace_rule"}, self.root)
+
 
 if __name__ == "__main__":
     unittest.main()
