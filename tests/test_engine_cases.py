@@ -239,3 +239,11 @@ class EngineCaseTests(unittest.TestCase):
         self.assertEqual(recorded["dataset_sha256"], live["dataset_sha256"])
         with self.assertRaisesRegex(ValueError, "Recorded and live"):
             compare_reports(recorded, live)
+
+    def test_compare_reports_improvement_and_metric_improvement(self):
+        comparison = compare_reports(run_suite(self.recorded({"output": "wrong"}), self.root),
+                                     run_suite(self.recorded(), self.root))
+        self.assertEqual(comparison["regressions"], [])
+        self.assertEqual(comparison["improvements"], [{"id": "case", "baseline": 0.0, "candidate": 1.0, "delta": 1.0}])
+        self.assertEqual(comparison["metric_improvements"][0]["score_delta"], 1.0)
+        self.assertEqual(comparison["metric_regressions"], [])
