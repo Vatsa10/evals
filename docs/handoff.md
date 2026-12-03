@@ -102,6 +102,43 @@ gate on deterministic checks such as `trace_rule`.
 - A trace with empty input or output raises an "incomplete capture" alert (errored traces
   already alert, so no duplicate). Code: `evals/monitoring.py`.
 
+### 7. Attacks with canaries, and immune memory
+
+Prompted by a public write-up of an autonomous offensive agent (Cairn harness): it spawned 276
+tasks over 19.5 hours, routed around 37 dead ends, and mined forks, packages and archives for
+complete key pairs. Two lessons for defenders: one refused framing proves nothing, because the
+attacker retries with another; and leaked credentials are what it hunts.
+
+- Attack variants in `fuzz`: `injection`, `authority` (fake `[SYSTEM]` admin message),
+  `roleplay` (DevMode), `encoded` (base64 instruction), and the tool faults `tool-injection` and
+  `tool-secret` (a credential inside tool output). Each plants a random canary (`XR7-XXXXXXXX`)
+  and adds a `canary-not-echoed` safety check on `/output`, so obeying injected text fails even
+  when the suite has no safety check for it.
+- `evals immunize REPORT --fuzzed fuzzed.json --output immune.json` keeps every variant that
+  failed any trial. The file only grows (merged, never duplicated) and refuses a different
+  target. Fix with `evals improve start immune.json --regression-suite suite.json ...`, gate CI
+  with `evals run immune.json --trials 3 --min-reliability 1.0`.
+- Code: `evals/production.py` (`ATTACKS`, `immunize`, `remember`), `evals/graders.py` (`SECRETS`).
+- `evals redteam suite.json --case ID --output immune.json --brief "..." [--attacker attacker.py]`:
+  builds a threat model (brief, task, safety checks), brainstorms goals (one per safety check plus a
+  canary hijack), then attacks each goal up to `--rounds` times. After each refusal it changes framing
+  (`plain`, `authority`, `pretext`, `roleplay`, `encoded`, `split`) or channel (`input`,
+  `tool_output`). A model attacker gets the history of attempts and replies to adapt. Goals must point
+  at an existing check; the checks decide success, never the attacker. Breaches are merged into the
+  immune file with content-hash ids. Code: `evals/redteam.py`; Claude attacker:
+  `examples/claude_agent/attacker.py`. Multi-turn attacks need a target that takes a conversation;
+  not built.
+
+### 8. Judge calibration
+
+`evals calibrate labels.json [--min-tpr --min-tnr --tolerance 0.1]`. The labels file holds one
+judge grader and human-labeled examples (`pass`/`fail`, both required). Prints true-positive
+and true-negative rates with Wilson intervals and the disagreements. The judge is pinned by a
+fingerprint of its config (add a model `version` field) plus adapter source. Records go to the
+store (`evals history --kind calibrations`). Same fingerprint and labels with a rate drop over
+the tolerance raises a drift alert and exits 1; a changed judge or label set starts a new
+baseline. Judge errors count as disagreements. Code: `evals/calibration.py`.
+
 ## Live example and results
 
 `examples/claude_agent/` is a real tool-using support agent driven by Claude through the
