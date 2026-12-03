@@ -232,6 +232,13 @@ class DailyLoopTest(unittest.TestCase):
             remember(suite, root, [broken], self.root / "immune.json")
         load_suite(self.root / "immune.json")  # a refused merge must not leave an invalid immune file behind
 
+    def test_immune_name_comes_from_the_original_suite(self):
+        suite, root = load_suite(self.suite)
+        remember(suite, root, [CASE], self.root / "direct.json")
+        self.assertEqual(json.loads((self.root / "direct.json").read_text())["name"], "support-immune")
+        self.harden()  # fuzz writes first, from the "support-fuzz" copy
+        self.assertEqual(json.loads((self.root / "immune.json").read_text())["name"], "support-immune")
+
 
 if __name__ == "__main__":
     unittest.main()
