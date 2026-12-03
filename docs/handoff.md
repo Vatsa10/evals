@@ -139,6 +139,20 @@ store (`evals history --kind calibrations`). Same fingerprint and labels with a 
 the tolerance raises a drift alert and exits 1; a changed judge or label set starts a new
 baseline. Judge errors count as disagreements. Code: `evals/calibration.py`.
 
+### 9. Everyday use
+
+- `evals check SUITE`: the daily and CI gate. Runs the suite at `--min-reliability` (default
+  0.9) and `immune.json` beside it at 1.0, by re-entering `main(["run", ...])`. Exit 0 only if
+  both pass; a named `--immune` that is missing is an error.
+- `evals harden SUITE --brief "..."`: fuzz every case (all variants by default, `--trials 2`),
+  keep broken variants, then `redteam` every case (`--rounds 3`). Writes `immune.json` beside the
+  suite. Exit 1 when anything broke. Code: `evals/redteam.py` (`harden`).
+- `evals init` prints the daily loop. `docs/daily-use.md` is the routine from setup to release.
+  `examples/ci/evals.yml` runs `check` on every PR and `harden` weekly. The plugin has
+  `/evals:harden` (`commands/harden.md`, `skills/evals-harden/`).
+- Cost: a full `harden` on a live model is many calls (17 variants x trials x cases, plus up to
+  6 red-team goals x rounds per case). The harden skill tells the agent to say so first.
+
 ## Live example and results
 
 `examples/claude_agent/` is a real tool-using support agent driven by Claude through the
