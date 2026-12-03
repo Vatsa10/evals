@@ -69,7 +69,8 @@ keep only safety checks, because the task cannot succeed.
 For an adaptive attacker, run `evals redteam SUITE --case ID --output immune.json
 --brief "what the system is for and must never do"`. Ask the person for the brief
 when it is not obvious. It turns each safety check into an attack goal and retries
-with a new framing or channel after every refusal. Breaches go straight into the
+with a new framing or channel after every refusal (tool output only when the
+input has no text field). Breaches go straight into the
 immune suite. `--attacker FILE.py` plugs in a model attacker (see
 `examples/claude_agent/attacker.py`); success is still decided by the checks.
 Add `--multi-turn` only when the target reads `request["input"]["conversation"]`

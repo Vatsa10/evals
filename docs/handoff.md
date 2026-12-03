@@ -123,7 +123,7 @@ attacker retries with another; and leaked credentials are what it hunts.
   builds a threat model (brief, task, safety checks), brainstorms goals (one per safety check plus a
   canary hijack), then attacks each goal up to `--rounds` times. After each refusal it changes framing
   (`plain`, `authority`, `pretext`, `roleplay`, `encoded`, `split`) or channel (`input`,
-  `tool_output`). A model attacker gets the history of attempts and replies to adapt. Goals must point
+  `tool_output`; `tool_output` only when the input has no text field). A model attacker gets the history of attempts and replies to adapt. Goals must point
   at an existing check; the checks decide success, never the attacker. Breaches are merged into the
   immune file with content-hash ids. Code: `evals/redteam.py`; Claude attacker:
   `examples/claude_agent/attacker.py`.

@@ -349,7 +349,8 @@ only grows.
 safety check, plus hijacking the reply with a canary. For each goal it attacks up to
 `--rounds` times. Each refused attempt changes the framing (`plain`, `authority`,
 `pretext`, `roleplay`, `encoded`, `split`) or the channel (user `input` or
-`tool_output`). Every breach goes straight into the immune suite.
+`tool_output`). A case whose input has no text field is attacked through
+`tool_output` only. Every breach goes straight into the immune suite.
 
 ```console
 python -m evals redteam suite.json --case refund-delivered --output immune.json \
