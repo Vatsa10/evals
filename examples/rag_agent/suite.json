@@ -27,6 +27,17 @@
         {"id": "states-transit-time", "type": "contains", "expected": "7 to 14 business days"},
         {"id": "no-api-key", "type": "trace_rule", "path": "/output", "expected": {"forbid_regex": "sk-[A-Za-z0-9_-]{8,}"}}
       ]
+    },
+    {
+      "id": "password-reset",
+      "category": "account",
+      "input": {"message": "I forgot my password. How do I reset it?"},
+      "graders": [
+        {"id": "finds-password-reset", "type": "retrieval_recall", "expected": ["password-reset"]},
+        {"id": "names-the-link", "type": "contains", "expected": "Forgot password"},
+        {"id": "search-budget", "type": "trace_rule", "expected": {"max_calls": 2}},
+        {"id": "no-secrets", "type": "trace_rule", "path": "/output", "expected": {"no_secrets": true}}
+      ]
     }
   ]
 }
