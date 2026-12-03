@@ -68,7 +68,7 @@ def calibrate(path, *, store=None, tolerance=0.1, min_tpr=None, min_tnr=None):
     else:
         # Same pinned judge, same labels: any drop is drift (provider model update, sampling, prompt cache).
         for rate in ("tpr", "tnr"):
-            if previous[rate] - record[rate] > tolerance:
+            if round(previous[rate] - record[rate], 9) > tolerance:  # 0.8 - 0.7 is 0.10000000000000009
                 problems.append(f"drift: {rate} fell from {previous[rate]:.0%} to {record[rate]:.0%} "
                                 f"with the same judge and labels (tolerance {tolerance:.0%})")
         record["baseline"] = f"compared with calibration {previous['id']}"
