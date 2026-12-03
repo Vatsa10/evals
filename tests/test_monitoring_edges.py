@@ -118,5 +118,14 @@ class MonitoringEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "iterations must be a positive integer"):
                     monitor(self.root / "missing.json", self.store, interval=1, iterations=iterations)
 
+    def test_monitor_rejects_recorded_suite(self):
+        path = self.root / "suite.json"
+        path.write_text(json.dumps({"schema_version": 1, "name": "rec", "mode": "recorded",
+                                    "cases": [{"id": "c", "input": "q", "observation": {"output": "a"},
+                                               "graders": [{"type": "equals", "expected": "a"}]}]}))
+        with self.assertRaisesRegex(ValueError, "requires a live suite"):
+            monitor(path, self.store, interval=1, iterations=1, emit=lambda event: None)
+        self.assertEqual(self.store.counts()["runs"], 0)
+
 if __name__ == "__main__":
     unittest.main()
