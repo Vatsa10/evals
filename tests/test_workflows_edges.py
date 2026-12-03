@@ -1,0 +1,61 @@
+"""Edge cases for executing project briefs in evals.workflows."""
+
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from evals.artifacts import read_json, write_json
+from evals.briefs import create
+from evals.cli import main
+from evals.engine import run_suite
+from evals.workflows import start, status
+
+
+class WorkflowEdgeTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        previous = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        self.app = self.root / "app.py"
+        self.write_app("wrong")
+        self.suite = {"schema_version": 1, "name": "actual-app", "mode": "live",
+                      "target": {"type": "python", "path": "app.py"},
+                      "cases": [{"id": "answer", "input": "question",
+                                 "graders": [{"type": "equals", "expected": "answer"}]}]}
+        write_json(self.root / "suite.json", self.suite)
+        self.path = self.root / "evaluations" / "brief.json"
+        self.output = self.root / "workflow"
+        self.answers = {"mode": "evaluate", "target": "Application response", "goal": "Answer correctly",
+                        "success_criteria": ["Return answer"],
+                        "assets": {"entrypoint": "app.py:evaluate", "suite": "suite.json"},
+                        "execution": {"environment": "local", "side_effects": "none"}}
+
+    def write_app(self, value):
+        self.app.write_text(f'def evaluate(request):\n    return {{"output": {value!r}}}\n', encoding="utf-8")
+
+    def brief(self, **answers):
+        return create(self.path, answers=self.answers | answers, project_root=self.root)
+
+    def improve(self, **constraints):
+        return self.brief(mode="improve", constraints={"allowed_changes": ["app.py"]} | constraints)
+
+    def cli(self, *argv):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return main([str(arg) for arg in argv])
+
+    def test_cli_rejects_not_ready_brief_and_unknown_workflow(self):
+        create(self.path, answers={"mode": "evaluate"}, project_root=self.root)
+        with patch("evals.workflows.run_suite") as invoke:
+            self.assertEqual(self.cli("workflow", "start", self.path, "--output", self.output), 2)
+        invoke.assert_not_called()
+        self.assertFalse(self.output.exists())
+        self.assertEqual(self.cli("workflow", "status", self.output), 2)
+        with self.assertRaises(FileNotFoundError):
+            status(self.output)
