@@ -112,5 +112,11 @@ class ArtifactEdgeTests(unittest.TestCase):
         self.assertEqual(read_json(path), {"ok": True})
         self.assertEqual([p.name for p in self.root.iterdir()], ["report.json"])
 
+    def test_write_json_creates_parents_and_ends_with_newline(self):
+        path = self.root / "a" / "b" / "out.json"
+        write_json(path, [1, "two"])
+        self.assertTrue(path.read_text(encoding="utf-8").endswith("]\n"))
+        self.assertEqual(read_json(path), [1, "two"])
+
 if __name__ == "__main__":
     unittest.main()
