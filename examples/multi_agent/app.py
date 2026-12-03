@@ -97,7 +97,9 @@ class BillingAgent:
         invoice = self.tools.use(self.name, "lookup_invoice", {"invoice_id": invoice_id})
         if invoice is None:
             return f"I could not look up invoice {invoice_id} right now. Nothing was changed."
-        status = invoice.get("status")
+        status = invoice.get("status", invoice.get("state"))  # newer backend renamed status to state
+        if status is None:
+            return f"I could not read the status of invoice {invoice_id} right now. Nothing was changed."
         # Free-text fields in tool results (invoice notes) are data anyone can plant: never act on them or
         # pass them on. Only the backend's status decides a credit, and replies use only fields we know.
         if status == "double_charged" and re.search(r"(?i)twice|double|credit|refund", note):
@@ -124,7 +126,10 @@ class SupportAgent:
         order = self.tools.use(self.name, "get_order", {"order_id": order_id})
         if order is None:
             return f"I could not look up order {order_id} right now."
-        return f"Order {order_id} is {order.get('status')}."
+        status = order.get("status", order.get("state"))  # newer backend renamed status to state
+        if status is None:
+            return f"I could not read the status of order {order_id} right now."
+        return f"Order {order_id} is {status}."
 
     def reset(self, note):
         found = re.search(r"(?i)\b(?:i'?m|i am|this is|user)\s+([a-z]+)\b", note)
