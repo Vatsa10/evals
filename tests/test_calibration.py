@@ -145,6 +145,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         record = calibrate(self.write({"judge": self.judge, "examples": rows}), store=self.store)
         self.assertEqual(record["disagreements"], [{"id": "2", "label": "fail", "judge": "passed"}])
 
+    def test_fingerprint_changes_when_adapter_source_changes(self):
+        first = calibrate(self.labels(), store=self.store)
+        (self.root / "judge.py").write_text(JUDGE + "# prompt tweak\n")
+        second = calibrate(self.labels(), store=self.store)
+        self.assertNotEqual(first["judge_fingerprint"], second["judge_fingerprint"])
+        self.assertEqual(first["labels_sha256"], second["labels_sha256"])
+        self.assertIn("judge or labels changed", second["baseline"])
+
 
 if __name__ == "__main__":
     unittest.main()
