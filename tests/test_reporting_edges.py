@@ -34,3 +34,10 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         del report["summary"]["pass_all_trials"]
         self.assertNotIn("pass_all_trials", summarize_report(report)["summary"])
+
+    def test_rejects_tampered_pass_all_trials_and_success_rate(self):
+        for key, value in (("pass_all_trials", 1.0), ("success_rate", 1.0), ("success_rate", True)):
+            report = self.report()
+            report["summary"][key] = value
+            with self.subTest(key=key, value=value):
+                self.assertRejected(report, "summary disagrees with trial evidence")
