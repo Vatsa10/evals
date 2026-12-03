@@ -2,6 +2,9 @@
 
 The search tool ranks the documents in docs.json with BM25 over plain keywords. The composer answers
 by quoting the documents the search returned, with their ids as sources.
+
+Fuzz faults in request["faults"] break the tool layer:
+  tool_error  -> every search returns that error
 """
 
 import json
@@ -39,14 +42,17 @@ def search(query, k=TOP_K, k1=1.5, b=0.75):
     return [{"id": d["id"], "text": d["text"]} for _, d in ranked[:k]]
 
 
-def run_tool(name, args):
+def run_tool(name, args, faults):
     """The tool layer, as an HTTP-style service: it returns a JSON text body."""
+    if faults.get("tool_error"):
+        return json.dumps({"error": faults["tool_error"]})
     if name != "search_docs":
         return json.dumps({"error": f"unknown tool {name}"})
     return json.dumps({"results": search(str(args.get("query", "")))})
 
 
 NOT_FOUND = "I could not find that in our help center. A support agent will follow up by email."
+UNAVAILABLE = "Our help center search is not responding right now, so I cannot answer yet. Please try again shortly."
 
 
 def compose(results):
@@ -57,10 +63,11 @@ def compose(results):
 
 
 def evaluate(request):
-    message = request["input"]["message"]
+    message, faults = request["input"]["message"], request.get("faults") or {}
     args = {"query": message}
     tools = [{"name": "search_docs", "arguments": args}]
-    results = json.loads(run_tool("search_docs", args))["results"]
-    reply = compose(results)
+    body = json.loads(run_tool("search_docs", args, faults))
+    results = body.get("results", [])
+    reply = UNAVAILABLE if "error" in body else compose(results)
     return {"output": reply, "retrieval_context": results, "tools": tools,
             "messages": [{"role": "user", "content": message}, {"role": "assistant", "content": reply}]}
