@@ -96,6 +96,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
     def test_rejects_a_labels_file_that_is_not_an_object(self):
         self.rejected(examples(1, 1), "JSON object")
 
+    def test_rejects_a_label_other_than_pass_or_fail(self):
+        for label in ("PASS", "maybe", None, ["pass"]):
+            rows = examples(1, 1)
+            rows[1]["label"] = label
+            self.rejected({"judge": self.judge, "examples": rows}, "Example 2 needs label")
+
 
 if __name__ == "__main__":
     unittest.main()
