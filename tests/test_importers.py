@@ -47,6 +47,10 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(failed["input"], "Refund order 99")
         self.assertEqual((empty["input"], empty["observation"]), (None, {}))
 
+    def test_langfuse_tool_spans_become_tool_calls(self):
+        chat = from_langfuse(FIXTURES / "langfuse.json")[0]
+        self.assertEqual(chat["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
+
     def test_requested_tool_calls_stand_in_without_tool_spans(self):
         path = Path(self.enterContext(tempfile.TemporaryDirectory())) / "otel.json"
         output = json.dumps([{"role": "assistant", "parts": [{"type": "tool_call", "name": "refund", "arguments": {"id": 9}}]}])
