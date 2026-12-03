@@ -117,6 +117,16 @@ class CliEdgeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("1 errors -> FAIL", out)
 
+    def test_validate_prints_case_count_and_exits_2_on_invalid_or_missing_suite(self):
+        suite = self.root / "suite.json"
+        suite.write_text(json.dumps(self.recorded(("a", "x", "/output"), ("b", "x", "/output"))))
+        self.assertEqual(self.cli("validate", str(suite))[:2], (0, "Valid suite: edges (2 cases)\n"))
+        suite.write_text(json.dumps({"schema_version": 1, "name": "edges", "mode": "recorded", "cases": []}))
+        code, out, err = self.cli("validate", str(suite))
+        self.assertEqual((code, out), (2, ""))
+        self.assertTrue(err.startswith("evals: "))
+        self.assertEqual(self.cli("validate", str(self.root / "absent.json"))[0], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
