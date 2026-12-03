@@ -143,6 +143,15 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("Immune suite not found", out)
 
+    def test_check_passes_trials_through_to_both_runs(self):
+        self.harden()
+        self.app(SAFE)
+        code, _ = self.cli("check", str(self.suite), "--trials", "3")
+        self.assertEqual(code, 0)
+        latest = {r["suite"]: r for r in reversed(Store(self.store).list("runs"))}
+        for name in ("support", json.loads((self.root / "immune.json").read_text())["name"]):
+            self.assertTrue(all(c["trials"] == 3 for c in latest[name]["cases"]), name)
+
 
 if __name__ == "__main__":
     unittest.main()
