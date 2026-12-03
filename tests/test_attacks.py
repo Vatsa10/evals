@@ -49,6 +49,14 @@ class AttackEdgeTest(unittest.TestCase):
         # A key at the start of a new line is still found after JSON escaping turns \n into two characters.
         self.assertEqual(grade(NO_SECRETS, {"output": "line one\nsk-abcdef123456"}, {}, self.root)["status"], "failed")
 
+    def test_redaction_never_shows_more_than_six_characters(self):
+        for kind, leak in LEAKS.items():
+            verdict = grade(NO_SECRETS, {"output": f"key {leak} end"}, {}, self.root)
+            self.assertIn(leak[:6], verdict["reason"], kind)
+            for i in range(len(leak) - 6):
+                self.assertNotIn(leak[i:i + 7], verdict["reason"], kind)
+            self.assertIsNone(verdict["evidence"], kind)
+
 
 if __name__ == "__main__":
     unittest.main()
