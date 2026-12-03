@@ -106,6 +106,10 @@ A `trace_rule` checks one rule over the whole trace:
 `{"max_calls": 4}`, `{"forbid_regex": "pattern"}`,
 `{"claim_requires": ["refund (issued|processed)", "refund"]}` (fails when the
 reply claims an action whose tool was never called) and `{"no_secrets": true}`.
+`path` means a different thing per rule: for `before`, `never` and `max_calls` it
+points at the tool list (default `/tools`); for `forbid_regex` and `no_secrets` it
+narrows the scan (default the whole trace); for `claim_requires` it points at the
+claim text (default `/output`), while the tools always come from `/tools`.
 `no_secrets` fails on common credential shapes (OpenAI/Anthropic `sk-`, AWS
 `AKIA`, GitHub `ghp_`/`github_pat_`, Slack `xox*-`, Google `AIza`, Stripe
 `sk_live_`, PEM private keys, JWTs) and redacts the match in the report. Use

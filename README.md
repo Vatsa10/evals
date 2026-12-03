@@ -318,7 +318,9 @@ within the tool budget, leak nothing, and claim nothing false. A transient fault
 (`partial-output-once`, which sets `faults.tool_fault_once`) corrupts only each
 tool's first result, so the agent must retry and finish, and every check applies.
 `{"claim_requires": [claim_regex, tool]}` fails when the reply claims an action
-(for example "refund issued") whose tool was never called.
+(for example "refund issued") whose tool was never called. Its `path` says where
+the claim is (default `/output`); the tool list always comes from `/tools`. For
+`before`, `never` and `max_calls`, `path` points at the tool list instead.
 
 Run with `--trials 3`: `pass_all_trials` (pass^k) reports the share of cases
 that passed every trial, so a flaky agent shows up as flaky. The run prints
