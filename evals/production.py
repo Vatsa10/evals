@@ -245,7 +245,8 @@ def remember(suite, root, cases, output):
         return config
 
     target = portable(suite.get("target"))
-    memory = read_json(output) if output.exists() else dict(suite, name=f"{suite['name']}-immune", cases=[],
+    # Fuzzed copies are named "<suite>-fuzz"; name the immune suite after the original either way.
+    memory = read_json(output) if output.exists() else dict(suite, name=f"{suite['name'].removesuffix('-fuzz')}-immune", cases=[],
         target=target, provenance={"label": "Variants that once broke the agent; each must keep passing"})
     if memory.get("target") != target:
         raise ValueError(f"{output} guards a different target; write to a new file")
