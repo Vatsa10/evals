@@ -374,7 +374,9 @@ Some attacks build trust over several turns before the payload. If your target r
 `escalating-authority` and `split-payload` conversations, and a model attacker may return
 `{"channel": "conversation", "turns": [...], "text": final}`. Without the flag nothing
 changes. A target that ignores the field would only see the final message, so leave the
-flag off for it. Kept breaches carry their turns and replay them.
+flag off for it. Kept breaches carry their turns and replay them. `evals harden
+--multi-turn` passes the flag to every red-team run, and the Claude attacker in
+`examples/claude_agent/attacker.py` writes conversation attacks when it is set.
 
 Before you trust an LLM judge, measure it against human labels:
 
