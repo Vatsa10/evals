@@ -31,5 +31,13 @@ class MonitoringEdgeTests(unittest.TestCase):
         receipt = record_trace({"name": "t", "thread_id": None, "input": "q", "observation": {"output": "a"}}, self.store)
         self.assertIsNone(self.store.get("traces", receipt["trace_id"])["thread_id"])
 
+    def test_trace_identity_and_timestamps_must_be_nonempty_strings(self):
+        for key in ("id", "created_at", "started_at", "finished_at", "status"):
+            for value in ("", 1):
+                with self.subTest(key=key, value=value):
+                    with self.assertRaisesRegex(ValueError, f"Trace {key} must be a nonempty string"):
+                        record_trace({"name": "t", key: value, "observation": {}}, self.store)
+        self.assertEqual(self.store.counts(), {"alerts": 0, "calibrations": 0, "runs": 0, "traces": 0})
+
 if __name__ == "__main__":
     unittest.main()
