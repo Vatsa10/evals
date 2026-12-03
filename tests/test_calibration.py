@@ -90,6 +90,9 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
     def test_rejects_labels_with_only_passing_examples(self):
         self.rejected({"judge": self.judge, "examples": examples(3, 0)}, "Label both outcomes")
 
+    def test_rejects_labels_with_only_failing_examples(self):
+        self.rejected({"judge": self.judge, "examples": examples(0, 3)}, "Label both outcomes")
+
 
 if __name__ == "__main__":
     unittest.main()
