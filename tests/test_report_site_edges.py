@@ -43,3 +43,8 @@ class ReportSiteEdgeTests(unittest.TestCase):
         payload = {"schema_version": 1, "runs": {}, "comparison": None, "privacy": "x"}
         with self.assertRaisesRegex(ValueError, "missing its candidate summary"):
             verify_snapshot(dict(payload, version=content_hash(payload)))
+
+    def test_snapshot_without_baseline_has_no_comparison(self):
+        snapshot = build_snapshot(run_suite(self.suite(), self.root))
+        self.assertIsNone(snapshot["comparison"])
+        self.assertEqual(list(snapshot["runs"]), ["candidate"])
