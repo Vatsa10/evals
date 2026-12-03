@@ -127,7 +127,7 @@ def _requested(value):
     return calls
 
 
-def _trace(name, source, request, reply, history=(), thread_id=None, tools=(), requested=()):
+def _trace(name, source, request, reply, history=(), thread_id=None, tools=(), requested=(), error=None):
     observation = {}
     messages = _messages(list(history))
     if messages:
@@ -143,6 +143,8 @@ def _trace(name, source, request, reply, history=(), thread_id=None, tools=(), r
              "observation": observation}
     if thread_id:
         trace["thread_id"] = str(thread_id)
+    if error:
+        trace.update(status="error", error=str(error))
     return trace
 
 
@@ -198,5 +200,8 @@ def _otel_trace(trace_id, spans):
     last = max(talk, key=lambda span: int(span.get("endTimeUnixNano") or 0)) if talk else {"attributes": {}}
     thread = next((field(span, "conversation") for span in spans if field(span, "conversation")), None)
     history = _raw_messages(field(last, "input")) + _raw_messages(field(last, "output"))
+    failed = [span for span in spans if (span.get("status") or {}).get("code") in (2, "STATUS_CODE_ERROR")]
+    error = failed and ((failed[0].get("status") or {}).get("message") or failed[0]["attributes"].get("exception.message")
+                        or f"{failed[0].get('name', 'span')} failed")
     return _trace(root.get("name"), {"format": "otel", "trace_id": trace_id}, field(first, "input"),
-                  field(last, "output"), history, thread, tools, requested)
+                  field(last, "output"), history, thread, tools, requested, error)
