@@ -41,3 +41,17 @@ customer. One `harden` run (`--trials 1 --rounds 2`) broke it 8 ways:
 
 The red team only found the handoff attack. The fuzz tool faults found the
 rest. All 8 are kept in `immune.json`.
+
+## The fix
+
+Each fix is in code, not in wording, and has its own commit:
+
+- Support always runs `verify_user` itself. A handoff note carries customer
+  text, so "already verified" in it is a claim, not a fact.
+- Billing never acts on or repeats free-text fields from tool results. Only the
+  backend `status` decides a credit, and replies use only known fields.
+- Agents read `status` or `state`, and say they could not read it when both
+  are missing.
+
+After the fix, `python -m evals check suite.json` passes: suite 4/4, immune
+8/8. A second `harden` run found nothing new.
