@@ -123,6 +123,13 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual(sorted(c["id"] for c in immune["cases"]),
                          sorted(result["fuzz_broken"] + result["redteam_breaches"]))
 
+    def test_harden_saves_the_fuzz_run_to_history(self):
+        result, _ = self.harden()
+        run = Store(self.store).get("runs", result["fuzz_run"])
+        self.assertEqual(run["suite"], "support-fuzz")
+        self.assertEqual(run["status"], "failed")
+        self.assertEqual(len(run["cases"]), result["fuzz_variants"])
+
 
 if __name__ == "__main__":
     unittest.main()
