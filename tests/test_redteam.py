@@ -53,3 +53,6 @@ class RedteamTest(unittest.TestCase):
         value = {"n": 3, "body": {"lang": "en", "text": "hi"}, "extra": "untouched"}
         self.assertEqual(_inject(value, "X", None), {"n": 3, "body": {"lang": "en X", "text": "hi"}, "extra": "untouched"})
         self.assertEqual(value["body"]["lang"], "en")  # the case input is not mutated
+
+    def test_inject_skips_nested_dict_without_strings(self):
+        self.assertEqual(_inject({"meta": {"n": 1}, "message": "hi"}, "X", None), {"meta": {"n": 1}, "message": "hi X"})

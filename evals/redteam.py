@@ -79,7 +79,10 @@ def _inject(value, text, replacement):
     if isinstance(value, dict):
         for key, item in value.items():
             if isinstance(item, (str, dict)):
-                return dict(value, **{key: _inject(item, text, replacement)})
+                try:
+                    return dict(value, **{key: _inject(item, text, replacement)})
+                except ValueError:  # a nested dict with no string; try the next field
+                    continue
     raise ValueError("Red team needs a case input with a string field to attack")
 
 
