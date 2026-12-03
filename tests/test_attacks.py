@@ -227,6 +227,17 @@ class AttackEdgeTest(unittest.TestCase):
         for leaf in (7, None, True, ""):
             self.assertEqual(_mutate(leaf, lambda s, rng: "X", random.Random(0)), leaf)
 
+    def test_fuzz_refuses_overwrite_and_unknown_mutations(self):
+        (self.root / "taken.json").write_text("keep me")
+        with self.assertRaisesRegex(ValueError, "Refusing to overwrite"):
+            self.fuzzed(out="taken.json")
+        self.assertEqual((self.root / "taken.json").read_text(), "keep me")
+        for bad in (("injection", "sql-injection"), ("TYPOS",)):
+            with self.assertRaisesRegex(ValueError, "Unknown mutations"):
+                self.fuzzed(out="new.json", mutations=bad)
+        self.assertFalse((self.root / "new.json").exists())
+        self.assertEqual(len(ALL), len(set(ALL)))  # no name shared between mutations, attacks and faults
+
 
 if __name__ == "__main__":
     unittest.main()
