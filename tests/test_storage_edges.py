@@ -37,5 +37,10 @@ class StoreEdgeTests(unittest.TestCase):
                     self.store.add("runs", {"id": record_id})
         self.assertEqual(self.store.counts()["runs"], 0)
 
+    def test_non_finite_payload_is_rejected_and_not_stored(self):
+        with self.assertRaises(ValueError):
+            self.store.add("runs", {"id": "nan", "score": float("nan")})
+        self.assertIsNone(self.store.get("runs", "nan"))
+
 if __name__ == "__main__":
     unittest.main()
