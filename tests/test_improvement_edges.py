@@ -1,0 +1,55 @@
+"""Edge cases for the guarded improvement loop in evals.improvement."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from evals import improvement
+from evals.cli import main
+from evals.improvement import check, finish, load_session, start
+
+
+class ImprovementEdgeTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        previous = os.getcwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, previous)
+        self.app = self.root / "app.py"
+        self.write_app("wrong")
+        self.suite = {"schema_version": 1, "name": "response-quality", "mode": "live",
+                      "target": {"type": "python", "path": "app.py"},
+                      "cases": [{"id": "answer", "input": "question",
+                                 "graders": [{"id": "correct", "type": "equals", "expected": "answer"}]}]}
+        self.suite_path = self.write_suite(self.suite)
+        self.session = self.root / "session"
+
+    def write_app(self, value):
+        self.app.write_text(f'def evaluate(request):\n    return {{"output": {value!r}}}\n', encoding="utf-8")
+
+    def write_suite(self, suite, name="suite.json"):
+        path = self.root / name
+        path.write_text(json.dumps(suite), encoding="utf-8")
+        return path
+
+    def begin(self, **kwargs):
+        kwargs.setdefault("track", [self.app])
+        return start(self.suite_path, goal="Return the correct answer", output=self.session,
+                     store=self.root / "history.db", **kwargs)[0]
+
+    def cli(self, *argv):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return main([str(arg) for arg in argv])
+
+    def test_start_rejects_missing_track_file_before_creating_a_session(self):
+        with self.assertRaisesRegex(ValueError, "does not exist"):
+            self.begin(track=[self.root / "missing.py"])
+        self.assertFalse(self.session.exists())
