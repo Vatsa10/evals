@@ -72,5 +72,14 @@ class StoreEdgeTests(unittest.TestCase):
             self.store.add("runs", {"id": f"r{index}", "created_at": f"2026-01-0{index + 1}"})
         self.assertEqual([r["id"] for r in self.store.list("runs", 2)], ["r2", "r1"])
 
+    def test_thread_filter_orders_newest_first_and_breaks_ties_by_insertion(self):
+        self.store.add("traces", {"id": "old", "thread_id": "t", "created_at": "2026-01-01"})
+        self.store.add("traces", {"id": "other", "thread_id": "u", "created_at": "2026-01-05"})
+        self.store.add("traces", {"id": "tie-a", "thread_id": "t", "created_at": "2026-01-03"})
+        self.store.add("traces", {"id": "tie-b", "thread_id": "t", "created_at": "2026-01-03"})
+        self.store.add("traces", {"id": "unthreaded", "created_at": "2026-01-04"})
+        self.assertEqual([r["id"] for r in self.store.list("traces", thread_id="t")], ["tie-b", "tie-a", "old"])
+        self.assertEqual(len(self.store.list("traces")), 5)
+
 if __name__ == "__main__":
     unittest.main()
