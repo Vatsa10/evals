@@ -301,6 +301,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         again = calibrate(self.write({"judge": judge, "examples": rows}), store=self.store)
         self.assertEqual((again["judge_fingerprint"], again["problems"]), (record["judge_fingerprint"], []))
 
+    def test_rejects_tolerance_and_minimums_outside_zero_to_one(self):
+        path = self.labels()
+        for options in ({"tolerance": -0.1}, {"tolerance": 1.5}, {"min_tpr": 1.2}, {"min_tnr": -1},
+                        {"min_tpr": float("nan")}):
+            with self.subTest(options), self.assertRaisesRegex(ValueError, "between 0 and 1"):
+                calibrate(path, store=self.store, **options)
+        self.assertEqual(Store(self.store).list("calibrations"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
