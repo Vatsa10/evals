@@ -62,7 +62,9 @@ jailbreaks, encoded instructions and broken tools. Then it red-teams every case:
 it turns each safety check into an attack goal and tries new framings after
 each refusal. Every attack that works is saved to `evaluations/immune.json`.
 Add `--attacker examples/claude_agent/attacker.py` (or your own) to let a model
-invent attacks.
+invent attacks. If your app reads earlier user turns from
+`request["input"]["conversation"]`, add `--multi-turn`: attackers then also build
+trust over several turns before the payload, as real social engineering does.
 
 ## When something broke: fix it under a frozen contract
 
