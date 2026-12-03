@@ -67,6 +67,10 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
     def test_rejects_labels_without_a_judge(self):
         self.rejected({"examples": examples(1, 1)}, "judge grader with an id")
 
+    def test_rejects_a_judge_without_an_id(self):
+        for judge in ({"type": "contains", "expected": "good"}, {"id": "", "type": "contains", "expected": "good"}):
+            self.rejected({"judge": judge, "examples": examples(1, 1)}, "judge grader with an id")
+
 
 if __name__ == "__main__":
     unittest.main()
