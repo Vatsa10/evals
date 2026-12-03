@@ -93,6 +93,9 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
     def test_rejects_labels_with_only_failing_examples(self):
         self.rejected({"judge": self.judge, "examples": examples(0, 3)}, "Label both outcomes")
 
+    def test_rejects_a_labels_file_that_is_not_an_object(self):
+        self.rejected(examples(1, 1), "JSON object")
+
 
 if __name__ == "__main__":
     unittest.main()
