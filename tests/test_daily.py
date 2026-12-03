@@ -187,6 +187,16 @@ class DailyLoopTest(unittest.TestCase):
             immunize(self.root / "report.json", self.root / "fuzzed.json", self.root / "immune.json")
         self.assertEqual((self.root / "immune.json").read_text(), before)
 
+    def test_immunize_raises_when_nothing_broke(self):
+        self.app(SAFE)
+        fuzz(self.suite, self.root / "fuzzed.json", ("reworded", "injection"))
+        self.write("report.json", run_suite(*load_suite(self.root / "fuzzed.json")))
+        with self.assertRaisesRegex(ValueError, "Nothing to keep"):
+            immunize(self.root / "report.json", self.root / "fuzzed.json", self.root / "immune.json")
+        self.assertFalse((self.root / "immune.json").exists())
+        code, _ = self.cli("immunize", "report.json", "--fuzzed", "fuzzed.json", "--output", "immune.json")
+        self.assertEqual(code, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
