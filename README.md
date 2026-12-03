@@ -260,6 +260,22 @@ python -m evals improve check .evals/caught/TRACE_ID/session --hypothesis "verif
 python -m evals improve finish .evals/caught/TRACE_ID/session
 ```
 
+### Import traces you already have
+
+Exported trace files from OpenTelemetry (OTLP JSON), Langfuse (trace export
+JSON) or LangSmith (runs JSONL) become evals traces offline, with no network
+call or SDK. Online policies, alerts and `catch` then work on them:
+
+```console
+python -m evals import-traces export.json --format otel --policy policy.json
+```
+
+It prints how many traces it recorded, which broke a policy rule, how many were
+incomplete captures (no input or no output, so they cannot become tests) and
+the `evals catch` command for the first failure. Tool spans and runs become tool
+calls; error spans become errored traces. OpenTelemetry `gen_ai.*` names
+changed on 2026-06-12; both the old and the new names are read.
+
 Guardrails are `trace_rule` graders checked over the whole trace:
 `{"before": ["verify_user", "refund"]}`, `{"never": "delete_account"}`,
 `{"max_calls": 4}` and `{"forbid_regex": "sk-[A-Za-z0-9]{8,}"}`. Add `"path":
