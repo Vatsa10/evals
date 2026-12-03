@@ -76,3 +76,10 @@ class ImprovementEdgeTests(unittest.TestCase):
                 self.begin(trials=value)
             run.assert_not_called()
         self.assertFalse(self.session.exists())
+
+    def test_start_requires_goal_and_tracked_files(self):
+        with self.assertRaisesRegex(ValueError, "goal"):
+            start(self.suite_path, goal="   ", track=[self.app], output=self.session)
+        with self.assertRaisesRegex(ValueError, "Track at least one"):
+            self.begin(track=[])
+        self.assertFalse(self.session.exists())
