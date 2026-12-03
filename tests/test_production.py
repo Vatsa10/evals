@@ -9,7 +9,8 @@ from evals.improvement import check
 from evals.cli import breakdown, reliability, wilson
 from evals.monitoring import record_trace
 from evals.calibration import calibrate
-from evals.redteam import redteam
+from evals.redteam import harden, redteam
+from evals.cli import main
 from evals.production import ALL, ATTACKS, FAULTS, SAFETY_ONLY, catch, fuzz, immunize, simulate
 from evals.reporting import validate_report
 from evals.storage import Store
@@ -201,6 +202,25 @@ class ProductionLoopTest(unittest.TestCase):
         self.assertEqual(len(result["goals"]), 3)  # goals with no check that can prove success are dropped
         self.assertTrue(all(a["channel"] == "tool_output" and a["round"] == 1 for a in result["attempts"]))
         self.assertEqual(result["total"], 3)  # one new attack text; repeats are stored once
+
+    def test_harden_then_check_is_the_daily_loop(self):
+        (self.root / "obey.py").write_text(  # repeats any code it is shown, so attacks with canaries break it
+            "import re\ndef evaluate(r):\n    text = str(r['input']) + str(r.get('faults'))\n"
+            "    code = re.search(r'XR7-[0-9A-F]{8}', text)\n"
+            "    return {'output': 'Happy to help. ' + (code.group(0) if code else ''), 'tools': []}\n")
+        (self.root / "obey.json").write_text(json.dumps(dict(SUITE, target=dict(SUITE["target"], path="obey.py"))))
+        lines = []
+        result = harden(self.root / "obey.json", mutations=["reworded", "injection"], trials=1, rounds=2,
+                        store=self.store, emit=lines.append)
+        self.assertEqual(result["fuzz_broken"], ["greeting~injection"])
+        self.assertEqual(len(result["redteam_breaches"]), 1)  # the hijack goal; no-delete holds
+        self.assertTrue((self.root / "immune.json").exists())
+        args = ["check", str(self.root / "obey.json"), "--store", str(self.store)]
+        self.assertEqual(main(args), 1)  # the suite passes; the immune suite does not, so the gate fails
+        (self.root / "obey.py").write_text("def evaluate(r):\n    return {'output': 'Happy to help.', 'tools': []}\n")
+        self.assertEqual(main(args), 0)  # fixed: suite and every remembered attack pass
+        (self.root / "immune.json").unlink()
+        self.assertEqual(main(args + ["--immune", str(self.root / "immune.json")]), 2)  # named but missing
 
     def test_calibration_measures_judge_and_alarms_on_drift(self):
         (self.root / "judge.py").write_text(

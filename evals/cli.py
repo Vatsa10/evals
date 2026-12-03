@@ -204,6 +204,12 @@ def main(argv=None):
     hard.add_argument("--trials", type=int, default=2)
     hard.add_argument("--rounds", type=int, default=3)
     hard.add_argument("--store", type=Path)
+    gate = commands.add_parser("check", help="Daily gate: run the suite and its immune suite; exit 1 if either fails")
+    gate.add_argument("suite", type=Path)
+    gate.add_argument("--immune", type=Path, help="Immune suite (default: immune.json next to the suite, if present)")
+    gate.add_argument("--trials", type=int)
+    gate.add_argument("--min-reliability", type=float, default=0.9, help="pass^k needed on the suite; immune needs 1.0")
+    gate.add_argument("--store", type=Path)
     calibration = commands.add_parser("calibrate", help="Measure a judge against human labels and alarm on drift")
     calibration.add_argument("labels", type=Path, help='{"judge": {grader}, "examples": [{observation, label}]}')
     calibration.add_argument("--min-tpr", type=float, help="Fail if the judge passes fewer good outputs than this")
@@ -491,6 +497,21 @@ def main(argv=None):
             else:
                 print("Nothing broke. Push harder with --brief, --rounds, or a model --attacker.")
             return int(bool(result["total_found"]))
+        elif args.command == "check":
+            extra = [*(["--trials", str(args.trials)] if args.trials else []),
+                     *(["--store", str(args.store)] if args.store else [])]
+            print(f"== {args.suite}")
+            code = main(["run", str(args.suite), "--min-reliability", str(args.min_reliability), *extra])
+            immune = args.immune or args.suite.with_name("immune.json")
+            if immune.exists():
+                print(f"\n== {immune} (every attack that ever worked must now be held)")
+                code = max(code, main(["run", str(immune), "--min-reliability", "1.0", *extra]))
+            elif args.immune:
+                raise ValueError(f"Immune suite not found: {immune}")
+            else:
+                print(f"\nNo immune suite yet. Build one: evals harden {args.suite}")
+            print(f"\nCheck: {'PASS' if code == 0 else 'FAIL'}")
+            return code
         elif args.command == "calibrate":
             from evals.calibration import calibrate
             record = calibrate(args.labels, store=args.store, tolerance=args.tolerance,
