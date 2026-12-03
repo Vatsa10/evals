@@ -266,3 +266,10 @@ class EngineCaseTests(unittest.TestCase):
         metric, = comparison["metric_regressions"]
         self.assertEqual((metric["candidate_score"], metric["score_delta"]), (None, None))
         self.assertEqual(comparison["candidate_errors"], 1)
+
+    def test_compare_rejects_different_case_sets_with_forged_dataset(self):
+        before = run_suite(self.recorded(), self.root)
+        after = run_suite(self.recorded(), self.root)
+        after["cases"][0] = dict(after["cases"][0], id="renamed")
+        with self.assertRaisesRegex(ValueError, "different cases"):
+            compare_reports(before, after)
