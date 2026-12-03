@@ -233,6 +233,18 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(alert["reason"], "Judge calibration: " + "; ".join(record["problems"]))
         self.assertEqual(Store(self.store).get("calibrations", record["id"])["status"], "failed")
 
+    def test_history_lists_calibrations_and_judges_do_not_compare(self):
+        calibrate(self.labels(), store=self.store)
+        self.flip("p0", "p1")
+        other = calibrate(self.labels(judge={**self.judge, "id": "other-judge"}), store=self.store)
+        self.assertEqual((other["baseline"], other["problems"]), ("first calibration of this judge", []))
+        again = calibrate(self.labels(), store=self.store)
+        self.assertTrue(again["problems"])  # compared with the first "judge" run, not "other-judge"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["history", "--kind", "calibrations", "--store", str(self.store)]), 0)
+        self.assertEqual([c["name"] for c in json.loads(out.getvalue())], ["judge", "other-judge", "judge"])
+
 
 if __name__ == "__main__":
     unittest.main()
