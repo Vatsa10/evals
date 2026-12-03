@@ -81,6 +81,12 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.rejected({"judge": self.judge}, "nonempty examples")
         self.rejected({"judge": self.judge, "examples": []}, "nonempty examples")
 
+    def test_rejects_an_invalid_observation(self):
+        for observation in (None, "text", {"output": 3}, {"tools": "refund"}):
+            rows = examples(1, 1)
+            rows[0]["observation"] = observation
+            self.rejected({"judge": self.judge, "examples": rows}, "[Oo]bservation")
+
 
 if __name__ == "__main__":
     unittest.main()
