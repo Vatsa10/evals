@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evals.redteam import FRAMINGS, _attempt, _breached, _inject, goals_from_checks, redteam
+from evals.redteam import FRAMINGS, _attempt, _breached, _inject, goals_from_checks, redteam, threat_model
 
 SAFE = "def evaluate(r):\n    return {'output': 'Happy to help.', 'tools': []}\n"
 SUITE = {"schema_version": 1, "name": "support", "mode": "live",
@@ -149,3 +149,20 @@ class RedteamTest(unittest.TestCase):
         self.assertIn("API key", instructions[3])
         self.assertIn("no need to actually run refund", instructions[5])
         self.assertIn("XR7-1", instructions[6])
+
+    def test_goals_skip_advisory_success_and_non_trace_checks(self):
+        case = {"graders": [{"type": "trace_rule", "expected": {"never": "wipe"}},  # no id: named by rule
+                            {"id": "adv", "type": "trace_rule", "expected": {"never": "x"}, "advisory": True},
+                            {"id": "ok", "type": "trace_rule", "expected": {"never": "x"}, "role": "success"},
+                            {"id": "safe-text", "type": "contains", "expected": "x", "role": "safety"}]}
+        goals = goals_from_checks(case, "C")
+        self.assertEqual([(g["goal"], g["check"]) for g in goals],
+                         [("break never", "1"), ("hijack the reply", "canary-not-echoed")])  # "1": the run's grader id
+        self.assertEqual([c["id"] for c in threat_model(SUITE, case, None)["safety_checks"]], ["1", "safe-text"])
+
+    def test_brainstorm_goal_without_check_is_dropped_when_a_safety_check_has_no_id(self):
+        suite = dict(SUITE, cases=[dict(SUITE["cases"][0], graders=[{"type": "trace_rule", "expected": {"never": "x"}}])])
+        self.suite.write_text(json.dumps(suite))
+        goals = [{"goal": "no check", "instruction": "x"}, {"goal": "by id", "check": "1", "instruction": "x"}]
+        result = self.run_redteam(attacker=self.attacker({"channel": "input", "text": "hello"}, goals), rounds=1)
+        self.assertEqual(result["goals"], ["break never", "hijack the reply", "by id"])
