@@ -127,5 +127,13 @@ class MonitoringEdgeTests(unittest.TestCase):
             monitor(path, self.store, interval=1, iterations=1, emit=lambda event: None)
         self.assertEqual(self.store.counts()["runs"], 0)
 
+    def test_load_policy_requires_nonempty_graders(self):
+        path = self.root / "policy.json"
+        for policy in ({"graders": []}, {}, {"graders": {}}, []):
+            with self.subTest(policy=policy):
+                path.write_text(json.dumps(policy))
+                with self.assertRaisesRegex(ValueError, "nonempty graders list"):
+                    load_policy(path)
+
 if __name__ == "__main__":
     unittest.main()
