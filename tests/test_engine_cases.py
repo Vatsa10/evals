@@ -37,3 +37,10 @@ class EngineCaseTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertInvalid(suite, "schema_version must be 1")
         self.assertInvalid([], "schema_version must be 1")
+
+    def test_rejects_missing_or_blank_name(self):
+        for value in (None, "", "   ", 7):
+            suite = self.recorded()
+            suite["name"] = value
+            with self.subTest(value=value):
+                self.assertInvalid(suite, "requires a name")
