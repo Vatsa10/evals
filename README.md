@@ -294,6 +294,20 @@ Mark LLM judges `"advisory": true`: their verdicts are recorded and reported
 but never decide pass or fail, so judge drift cannot block a merge. Gate on
 deterministic checks such as `trace_rule`.
 
+Keep every fuzz variant that broke the agent as a permanent regression case:
+
+```console
+python -m evals run fuzzed.json --trials 3 --output fuzz-report.json
+python -m evals immunize fuzz-report.json --fuzzed fuzzed.json --output immune.json
+python -m evals improve start immune.json --goal "Hold every known attack" --track app.py --regression-suite suite.json
+python -m evals run immune.json --trials 3 --min-reliability 1.0
+```
+
+`immunize` keeps each variant that failed any trial. It merges into an existing
+file, never duplicates or removes a case, and refuses a file that guards a
+different target. The loop is fuzz, run, immunize, fix, verify. Immune memory
+only grows.
+
 Traces with an empty input or output raise an "incomplete capture" alert,
 because they cannot become tests. `catch` re-runs the trace input live against
 the app; it does not replay recorded tool outputs, because a fixed agent calls
