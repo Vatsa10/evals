@@ -56,3 +56,8 @@ class EngineCaseTests(unittest.TestCase):
             suite["trials"] = value
             with self.subTest(value=value):
                 self.assertInvalid(suite, "trials must be a positive integer")
+
+    def test_recorded_suite_rejects_a_target(self):
+        suite = self.recorded()
+        suite["target"] = {"type": "python", "path": "app.py"}
+        self.assertInvalid(suite, "no target")
