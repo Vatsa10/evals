@@ -168,6 +168,8 @@ baseline ready, a generated report and verified improvement are separate outcome
 These engine commands work the same through the guided commands or directly:
 
 ```console
+evals check suite.json
+evals harden suite.json --brief "what it is for, what it must never do"
 evals run suite.json --trials 3 --min-reliability 0.9
 evals simulate --count 20 --seed 1
 evals catch TRACE_ID --policy .evals/simulated-policy.json --target suite.json --track app.py
@@ -179,6 +181,8 @@ evals calibrate labels.json --min-tpr 0.9 --min-tnr 0.9 --tolerance 0.1
 
 | Command | What it does |
 | --- | --- |
+| `check` | Daily gate: runs the suite (`--min-reliability`, default 0.9) and `immune.json` next to it (must be 1.0). Exit 0 only if both pass |
+| `harden` | Fuzzes every case, red-teams every case, and keeps every breach in `immune.json`. Exit 1 when anything broke |
 | `run --min-reliability` | Gates on pass^k: exit 0 only if this share of cases passed every trial and nothing errored. Advisory judges never gate |
 | `simulate` | Writes synthetic support-agent traces graded by guardrail `trace_rule` checks. `--policy` replaces the built-in guardrails |
 | `catch` | Turns a production trace into a live regression case and a guarded `improve` session. Finish with `improve check` and `improve finish` |
