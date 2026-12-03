@@ -67,3 +67,11 @@ class ReportSiteEdgeTests(unittest.TestCase):
         self.assertEqual(provenance["configuration_sha256"], content_hash({"key": "secret"}))
         self.assertNotIn("trials", summary)
         self.assertNotIn("observation", str(summary))
+
+    def test_site_keeps_one_immutable_snapshot_per_version(self):
+        output = self.root / "site"
+        first = build_report_site(run_suite(self.suite(), self.root), output)
+        second = build_report_site(run_suite(self.suite("wrong"), self.root), output)
+        self.assertNotEqual(first["snapshot"], second["snapshot"])
+        self.assertEqual(len(list(output.glob("report-*.json"))), 2)
+        self.assertIn(Path(second["snapshot"]).name, Path(second["index"]).read_text(encoding="utf-8"))
