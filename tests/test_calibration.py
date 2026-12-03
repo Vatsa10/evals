@@ -169,6 +169,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual(second["baseline"], f"compared with calibration {first['id']}")
         self.assertEqual(first["baseline"], "first calibration of this judge")
 
+    def test_changed_labels_start_a_new_baseline_without_drift(self):
+        calibrate(self.labels(4, 4), store=self.store)
+        self.flip("p0", "p1", "p2", "p3")
+        record = calibrate(self.labels(4, 5), store=self.store)
+        self.assertEqual((record["tpr"], record["status"], record["problems"]), (0.0, "passed", []))
+        self.assertIn("this run is the new baseline", record["baseline"])
+        self.assertEqual(Store(self.store).list("alerts"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
