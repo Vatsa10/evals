@@ -112,6 +112,14 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertTrue(row["judge"].startswith("error: RuntimeError: "))
         self.assertIn("judge down", row["judge"])
 
+    def test_judge_with_an_invalid_verdict_counts_as_error_and_disagreement(self):
+        rows = examples(2, 2)
+        rows[3]["observation"]["output"] = "garbage"
+        record = calibrate(self.write({"judge": self.judge, "examples": rows}), store=self.store)
+        self.assertEqual((record["errors"], record["tpr"], record["tnr"]), (1, 1.0, 0.5))
+        self.assertEqual([r["id"] for r in record["disagreements"]], ["n1"])
+        self.assertIn("between 0 and 1", record["disagreements"][0]["judge"])
+
 
 if __name__ == "__main__":
     unittest.main()
