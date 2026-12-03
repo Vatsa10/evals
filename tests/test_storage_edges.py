@@ -63,5 +63,9 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertEqual(self.store.list("runs", 1), [])
         self.assertEqual(self.store.list("runs", 1000), [])
 
+    def test_list_rejects_unknown_kind(self):
+        with self.assertRaisesRegex(ValueError, "Unknown record kind"):
+            self.store.list("records")
+
 if __name__ == "__main__":
     unittest.main()
