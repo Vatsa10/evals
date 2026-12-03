@@ -77,5 +77,8 @@ class ServerEdgeTests(unittest.TestCase):
         status, body = self.post(b"{}", {"Content-Length": "2000001"})
         self.assertEqual((status, body["error"]), (413, "Trace body must be 1..2000000 bytes"))
 
+    def test_non_numeric_content_length_is_bad_request(self):
+        self.assertEqual(self.post(b"{}", {"Content-Length": "abc"})[0], 400)
+
 if __name__ == "__main__":
     unittest.main()
