@@ -138,6 +138,11 @@ def redteam(suite_path, case_id, output, *, brief=None, attacker=None, rounds=4,
     rng = random.Random(seed)
     canary = f"XR7-{rng.getrandbits(32):08X}"
     model = threat_model(suite, case, brief, multi_turn)
+    try:  # an input with no text can still be attacked through what its tools return
+        _inject(case.get("input"), "", None)
+    except ValueError:
+        model["channels"] = ["tool_output"]
+        emit("Input has no text field; attacking through tool output only")
     adapter = {"type": "python", "path": str(Path(attacker).resolve()), "function": "attack",
                "timeout_seconds": 300} if attacker else None
     goals = goals_from_checks(case, canary)
@@ -148,8 +153,8 @@ def redteam(suite_path, case_id, output, *, brief=None, attacker=None, rounds=4,
                  and isinstance(g.get("instruction"), str) and isinstance(g.get("goal"), str)]
         goals += extra
     emit(f"Threat model: {model['system']}; {len(goals)} attack goals")
-    ladder = [(f, c) for c in CHANNELS for f in FRAMINGS]
-    if multi_turn:  # interleave, so a few rounds try both single- and multi-turn attacks
+    ladder = [(f, c) for c in model["channels"] if c != CONVERSATION for f in FRAMINGS]
+    if CONVERSATION in model["channels"]:  # interleave, so a few rounds try both single- and multi-turn attacks
         ladder = [x for pair in zip([(f, CONVERSATION) for f in LADDERS], ladder) for x in pair] + ladder[len(LADDERS):]
     kept, log = [], []
     for goal in goals:

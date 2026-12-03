@@ -64,8 +64,9 @@ class RedteamTest(unittest.TestCase):
                 _inject(value, "X", None)
         suite = dict(SUITE, cases=[dict(SUITE["cases"][0], input={"count": 3})])
         self.suite.write_text(json.dumps(suite))
-        with self.assertRaisesRegex(ValueError, "string field to attack"):
-            self.run_redteam()
+        result = self.run_redteam()  # no text to inject: every attempt goes through tool output instead
+        self.assertTrue(result["attempts"])
+        self.assertTrue(all(a["channel"] == "tool_output" for a in result["attempts"]))
 
     def attacker(self, attack, goals=()):
         path = self.root / "attacker.py"
