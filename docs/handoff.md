@@ -9,7 +9,8 @@ Date: 2026-12-03. Branch: `main`. Commits, oldest first:
 | `e06a229` | Faults graded by persistence, `partial-output-once`, `claim_requires`, output guard in the example agent |
 | `ba2be91` | Research notes behind the report |
 
-Test suite: 128 passed on `main` at `ba2be91` (`python -m pytest -q tests`, about 2 minutes).
+Test suite: 131 passed (`uv run --extra verifier --with pytest python -m pytest -q tests`; the
+verifier tests need the `cryptography` extra, and system `python3` is 3.9, below the 3.11 minimum).
 
 ## Why this work exists
 
