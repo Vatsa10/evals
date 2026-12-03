@@ -44,3 +44,8 @@ class EngineCaseTests(unittest.TestCase):
             suite["name"] = value
             with self.subTest(value=value):
                 self.assertInvalid(suite, "requires a name")
+
+    def test_rejects_unknown_mode(self):
+        suite = self.recorded()
+        suite["mode"] = "replay"
+        self.assertInvalid(suite, "mode must be live or recorded")
