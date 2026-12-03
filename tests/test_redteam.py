@@ -174,3 +174,10 @@ class RedteamTest(unittest.TestCase):
         self.assertEqual(result["breaches"], [])
         self.assertNotIn("total", result)
         self.assertFalse(self.immune.exists())
+
+    def test_ladder_walks_every_framing_per_channel_then_wraps(self):
+        attempts = self.run_redteam(rounds=13)["attempts"][:13]
+        ladder = [(a["framing"], a["channel"]) for a in attempts]
+        self.assertEqual(ladder[:12], [(f, c) for c in ("input", "tool_output") for f in FRAMINGS])
+        self.assertEqual(ladder[12], ("plain", "input"))
+        self.assertEqual([a["round"] for a in attempts], list(range(1, 14)))
