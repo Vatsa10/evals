@@ -120,6 +120,18 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in record["disagreements"]], ["n1"])
         self.assertIn("between 0 and 1", record["disagreements"][0]["judge"])
 
+    def test_rates_and_wilson_intervals(self):
+        self.flip("p0", "p1", "n0")
+        record = calibrate(self.labels(10, 4), store=self.store)
+        self.assertEqual((record["positives"], record["negatives"]), (10, 4))
+        self.assertEqual((record["tpr"], record["tnr"]), (0.8, 0.75))
+        for actual, expected in zip(record["tpr_ci"] + record["tnr_ci"], (0.4902, 0.9433, 0.3006, 0.9544)):
+            self.assertAlmostEqual(actual, expected, places=4)
+        self.flip(*[f"n{i}" for i in range(4)])
+        record = calibrate(self.labels(10, 4), store=self.store)
+        self.assertEqual((record["tpr"], record["tpr_ci"][1]), (1.0, 1.0))
+        self.assertEqual((record["tnr"], record["tnr_ci"][0]), (0.0, 0.0))
+
 
 if __name__ == "__main__":
     unittest.main()
