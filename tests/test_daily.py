@@ -130,6 +130,13 @@ class DailyLoopTest(unittest.TestCase):
         self.assertEqual(run["status"], "failed")
         self.assertEqual(len(run["cases"]), result["fuzz_variants"])
 
+    def test_check_passes_without_immune_and_prints_the_build_hint(self):
+        self.app(SAFE)
+        code, out = self.cli("check", str(self.suite))
+        self.assertEqual(code, 0)
+        self.assertIn(f"No immune suite yet. Build one: evals harden {self.suite}", out)
+        self.assertIn("Check: PASS", out)
+
 
 if __name__ == "__main__":
     unittest.main()
