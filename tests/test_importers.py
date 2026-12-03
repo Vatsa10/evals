@@ -47,6 +47,11 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual(failed["input"], "Refund order 99")
         self.assertEqual((empty["input"], empty["observation"]), (None, {}))
 
+    def test_langfuse_error_level_marks_the_trace_errored(self):
+        chat, failed, _ = from_langfuse(FIXTURES / "langfuse.json")
+        self.assertEqual((failed["status"], failed["error"]), ("error", "RateLimitError: 429 rate limit exceeded"))
+        self.assertNotIn("status", chat)
+
     def test_langfuse_tool_spans_become_tool_calls(self):
         chat = from_langfuse(FIXTURES / "langfuse.json")[0]
         self.assertEqual(chat["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
