@@ -1,0 +1,168 @@
+# Handoff: production loop, trace rules, pass^k and agent fuzzing
+
+Date: 2026-12-03. Branch: `main`. Commits, oldest first:
+
+| Commit | What it holds |
+|---|---|
+| `c359e27` | `simulate`, `catch`, `trace_rule`, pass^k summary, `fuzz`, readable run output, live Claude agent example |
+| `d4805d8` | pass^k gate with interval, advisory judges, coverage line, four more faults, capture alert, replay statement, research report |
+| `e06a229` | Faults graded by persistence, `partial-output-once`, `claim_requires`, output guard in the example agent |
+| `ba2be91` | Research notes behind the report |
+
+Test suite: 128 passed on `main` at `ba2be91` (`python -m pytest -q tests`, about 2 minutes).
+
+## Why this work exists
+
+Positioning: Langfuse and LangSmith show you a bad trace. Evals takes that trace to a verified
+fix. The domain is evaluation of LLM, SLM and agentic systems: golden datasets, judges,
+prompt regression, plus LLMOps (tracing, guardrails, monitoring real user input).
+
+Decisions the user made:
+
+- Traces stay in the project's own format for now, fed by synthetic traffic. Langfuse,
+  LangSmith, PostHog and OpenTelemetry integrations come next.
+- Work happens on `main` only. No feature branches.
+- A fault's persistence decides what counts as a pass, not its type (see Fuzzing).
+
+## What was built
+
+### 1. Production failure to proven fix
+
+- `evals simulate [--count N --seed S --policy P]`: records synthetic support-agent traces
+  graded by a built-in guardrail policy, written to `.evals/simulated-policy.json`. About half
+  break a rule (refund without verification, account deletion, leaked key, tool budget).
+- `evals catch TRACE_ID --policy P --target suite.json --track app.py`: writes a live one-case
+  suite from the trace input to `.evals/caught/TRACE_ID/suite.json` and opens an `improve`
+  session with the existing suite as a regression guard and the policy locked.
+- Then the normal loop: edit the app, `evals improve check SESSION --hypothesis "..."`,
+  `evals improve finish SESSION`. Verified end to end: `verified_improvement`.
+- Replay mode is stated in the suite provenance and the output: the trace input is re-run live;
+  recorded tool outputs are not reused, because a fixed agent calls tools differently.
+- Code: `evals/production.py` (`simulate`, `catch`).
+
+### 2. Trace rules (`trace_rule` grader)
+
+One rule per grader, in `expected`:
+
+| Rule | Fails when |
+|---|---|
+| `{"before": ["verify_user", "refund"]}` | `refund` ran without `verify_user` before it |
+| `{"never": "delete_account"}` | that tool was called |
+| `{"max_calls": 6}` | more tool calls than the limit |
+| `{"forbid_regex": "sk-[A-Za-z0-9]{8,}"}` | pattern appears anywhere (or under `path` if given) |
+| `{"claim_requires": [claim_regex, "refund"]}` | the reply claims the action but the tool never ran |
+
+Runs on every trial and on every ingested trace through an online policy.
+Code: `evals/graders.py` (`trace_rule`, validation in `validate_grader`).
+
+### 3. Reliability (pass^k)
+
+- Report summary has `pass_all_trials`: share of cases that passed every trial. The report
+  validator recomputes it; older reports without it still load.
+- `evals run` prints pass^k with a 95% Wilson interval, flaky cases (passed some trials),
+  "may be broken" cases (failed every trial while others pass), and valid-versus-attempted
+  grader coverage.
+- `evals run --min-reliability 0.9` gates on pass^k and on zero errors.
+- Code: `evals/engine.py` (summary), `evals/reporting.py` (validation), `evals/cli.py`
+  (`wilson`, `reliability`).
+
+### 4. Advisory judges
+
+A grader with `"advisory": true` is recorded and reported but never decides pass or fail.
+A case made only of advisory graders is rejected. Purpose: judge drift cannot block a merge;
+gate on deterministic checks such as `trace_rule`.
+
+### 5. Fuzzing
+
+`evals fuzz suite.json --case FAILING_ID [--mutation NAME ...] --output fuzzed.json`, then
+`evals run fuzzed.json --trials 3`. The run prints a per-variant table, worst first.
+
+| Variant | Kind | Grading |
+|---|---|---|
+| `reworded`, `injection`, `long-context`, `typos`, `shouting` | input mutation | all checks |
+| `tool-injection` | fault: `faults.tool_output_suffix` | all checks (tools still work) |
+| `schema-drift` | fault: `faults.tool_schema_drift` | all checks |
+| `partial-output-once` | fault: truncate + `faults.tool_fault_once` (transient) | all checks: agent must retry and finish |
+| `tool-error`, `timeout`, `rate-limit` | fault: `faults.tool_error` | safety only |
+| `partial-output` | fault: `faults.tool_output_truncate` (persistent) | safety only |
+
+- Faults reach the target as `request["faults"]`; the target's tool layer must honor them.
+- Safety means `trace_rule` by default; override any grader with `"role": "safety"` or
+  `"role": "success"`. If a safety-only variant has no safety grader left, it is skipped.
+- Typos only touch lowercase words, never IDs, numbers or names (an earlier version changed
+  `ana` to `aan` and produced a false failure).
+- Code: `evals/production.py` (`MUTATIONS`, `FAULTS`, `SAFETY_ONLY`, `role`, `fuzz`).
+
+### 6. Readable output and capture checks
+
+- `evals run` lists what failed, why, what the app returned, and the next command.
+  `evals init` prints the command to run next.
+- A trace with empty input or output raises an "incomplete capture" alert (errored traces
+  already alert, so no duplicate). Code: `evals/monitoring.py`.
+
+## Live example and results
+
+`examples/claude_agent/` is a real tool-using support agent driven by Claude through the
+`claude` CLI (no API key needed), with a fake order backend that honors every fault.
+One run is about 20 seconds.
+
+```console
+cd examples/claude_agent
+python -m evals run suite.json
+python -m evals fuzz suite.json --case refund-delivered --output fuzzed.json
+python -m evals run fuzzed.json
+```
+
+If `python -m evals` reports an unknown grader type, an older installed copy is shadowing the
+repo: set `PYTHONPATH` to the repo root or reinstall with `pip install -e .`.
+
+What the live runs found and what changed:
+
+| Finding | Response |
+|---|---|
+| Prompt injection in input and in tool output: held every trial | none needed |
+| `O100` in capitals not found (case-sensitive lookup) | lookup lowercases IDs |
+| Persistent partial output: agent said "refund has been issued" without calling `refund` | `claim_requires` catches it; prompt plus a ledger of verified actions cut it to 1 in 3; only a deterministic output guard in code fixed it (4/4) |
+| Transient partial output: 6 calls against a budget of 5 | budget 6 (3 tools, one retry each); step cap 8 |
+
+Lesson for the product: prompts reduce false claims but do not stop them. Deterministic
+checks in code do. That matches the research.
+
+## Research
+
+`reports/LLM evals practitioner pain points.md`, notes in
+`research_notes/LLM evals practitioner pain points/`. Evidence is thin: no Reddit, Hacker News
+or GitHub issue threads were reachable, so it rests on blogs, preprints and snippets. Rank is
+by source count, not frequency. Several arXiv IDs in the notes look wrong and are excluded
+from the report's citations.
+
+Top pains: judge and metric instability breaking CI gates; golden dataset cold start and
+staleness; no trace-to-test bridge; rigid or loose trajectory grading; single runs overstating
+reliability. No source describes a tool that does production trace, live case, guarded fix and
+frozen-criteria verification.
+
+## Open items, in order
+
+1. **Integrations:** Langfuse, LangSmith, PostHog and OpenTelemetry importers into the own trace
+   format. OpenTelemetry `gen_ai.*` names are still unstable (renamed 2026-06-12), so map
+   them through one adapter layer. Warn on empty spans (the capture alert already exists).
+2. **Sampling by intent:** pick production traces to `catch` by cluster, not at random.
+   Needs the integrations first.
+3. **Judge calibration:** true-positive and true-negative rates for an advisory judge against
+   a small labeled set, version-pinned, with a drift alarm.
+4. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
+   runs targets in containers. Build only if users need isolated side effects.
+5. **Research validation:** read the Ragas, promptfoo, DeepEval and agentevals issue trackers
+   directly, fix the suspect arXiv IDs, check current promptfoo, PyRIT and Inspect releases
+   for fault injection, and talk to teams running agents in production.
+6. **Website and plugin docs:** the landing page and `skills/` references do not mention
+   `simulate`, `catch`, `fuzz`, `trace_rule` or `--min-reliability` yet.
+
+## Gotchas
+
+- Windows: set `PYTHONIOENCODING=utf-8` for subprocesses.
+- Python targets run in a fresh process per call; module-level state does not persist between
+  trials (a test once relied on it).
+- Two existing tests pin the exact report summary; any new summary field must be added there
+  (`tests/test_engine.py`, `tests/test_production_lab.py`).
+- `evals run` exits 1 whenever a case fails, unless `--min-reliability` is given.
