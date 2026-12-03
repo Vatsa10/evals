@@ -32,6 +32,33 @@ class OpenAIImportEdgeTests(unittest.TestCase):
         self.assertRegex(second["id"], r"^sample-[0-9a-f]{16}$")
         self.assertEqual(json.loads((self.root / "s.json").read_text()), suite)
 
+    def test_bad_lines_name_the_line_and_write_nothing(self):
+        good = {"input": "q", "ideal": "a"}
+        cases = [([good, ["not", "an", "object"]], "Line 2: supports input"),
+                 ([good, {"ideal": "a"}], "Line 2: supports input"),
+                 ([good, {"input": "q", "ideal": "a", "metadata": {}}], "Line 2: supports input"),
+                 ([good, {"input": "q"}], "Line 2: ideal must be a single string"),
+                 ([good, {"input": "q", "ideal": ["a", "b"]}], "Line 2: ideal must be a single string"),
+                 ([{"id": "x", **good}, {"id": "x", "input": "r", "ideal": "b"}], "Line 2: invalid or duplicate"),
+                 ([good, good], "Line 2: invalid or duplicate"),
+                 ([{"id": "  ", **good}], "Line 1: invalid or duplicate"),
+                 ([{"id": 7, **good}], "Line 1: invalid or duplicate"),
+                 (["", "  "], "Dataset has no samples")]
+        output = self.root / "s.json"
+        for lines, message in cases:
+            with self.subTest(message=message, lines=lines):
+                self.write(*lines)
+                with self.assertRaisesRegex(ValueError, message):
+                    import_jsonl(self.data, name="n", adapter="app.py", output=output)
+                self.assertFalse(output.exists())
+        self.write('{"input": "q", "ideal": NaN}')
+        with self.assertRaises(ValueError):
+            import_jsonl(self.data, name="n", adapter="app.py", output=output)
+        self.write("{broken")
+        with self.assertRaises(ValueError):
+            import_jsonl(self.data, name="n", adapter="app.py", output=output)
+        self.assertFalse(output.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
