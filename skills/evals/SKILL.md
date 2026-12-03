@@ -49,8 +49,12 @@ Preserve explicitly requested output paths and existing valid suites/sessions.
 - **Robustness and attacks:** when the person asks whether the agent holds up
   under odd inputs, prompt injection, jailbreaks or tool faults, use `fuzz`, run
   the variants, then `immunize` the failures. To brainstorm attacks from what the
-  system is for and adapt after refusals, use `redteam --brief`. See the
+  system is for and adapt after refusals, use `redteam --brief`. For all of it in
+  one step, run `harden SUITE --brief "..."` (the `evals-harden` skill). See the
   [system evaluation matrix](references/system-evaluation.md#fuzz-for-robustness-and-attacks).
+- **Daily gate:** after any change, and as the CI step, run `check SUITE`: the
+  suite at `--min-reliability 0.9` plus `immune.json` beside it at 1.0. Suggest
+  `examples/ci/evals.yml` when the project has no CI step for Evals.
 - **Judge trust:** before an LLM judge gates a result, and when its verdicts
   look off, run `calibrate` against human labels. See
   [monitoring](references/monitoring.md#calibrate-llm-judges).
