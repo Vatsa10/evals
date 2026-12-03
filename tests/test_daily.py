@@ -137,6 +137,12 @@ class DailyLoopTest(unittest.TestCase):
         self.assertIn(f"No immune suite yet. Build one: evals harden {self.suite}", out)
         self.assertIn("Check: PASS", out)
 
+    def test_check_exits_2_when_named_immune_is_missing(self):
+        self.app(SAFE)
+        code, out = self.cli("check", str(self.suite), "--immune", str(self.root / "missing.json"))
+        self.assertEqual(code, 2)
+        self.assertIn("Immune suite not found", out)
+
 
 if __name__ == "__main__":
     unittest.main()
