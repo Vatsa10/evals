@@ -195,15 +195,14 @@ attack's success reports "held"; plant a canary so obedience is visible.
    them through one adapter layer. Warn on empty spans (the capture alert already exists).
 2. **Sampling by intent:** pick production traces to `catch` by cluster, not at random.
    Needs the integrations first.
-3. **Judge calibration:** true-positive and true-negative rates for an advisory judge against
-   a small labeled set, version-pinned, with a drift alarm.
-4. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
+3. **Multi-turn attacks and CI template:** `redteam` attacks single requests. Add conversation
+   attacks (trust built over turns), and a GitHub Action running suite + immune suite with
+   `--min-reliability` on every PR. Development-stage control comes before production work.
+4. **Calibration in runs:** show a judge's last calibrated rates next to its advisory verdicts
+   in `evals run`.
+5. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
    runs targets in containers. Build only if users need isolated side effects.
-5. **Research validation:** read the Ragas, promptfoo, DeepEval and agentevals issue trackers
-   directly, fix the suspect arXiv IDs, check current promptfoo, PyRIT and Inspect releases
-   for fault injection, and talk to teams running agents in production.
-6. **Website and plugin docs:** the landing page and `skills/` references do not mention
-   `simulate`, `catch`, `fuzz`, `trace_rule` or `--min-reliability` yet.
+6. **Talk to teams** running agents in production; the research still has no interviews.
 
 ## Gotchas
 
