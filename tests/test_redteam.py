@@ -56,3 +56,12 @@ class RedteamTest(unittest.TestCase):
 
     def test_inject_skips_nested_dict_without_strings(self):
         self.assertEqual(_inject({"meta": {"n": 1}, "message": "hi"}, "X", None), {"meta": {"n": 1}, "message": "hi X"})
+
+    def test_input_without_string_field_raises(self):
+        for value in ({"n": 1, "meta": {"ok": True}}, ["hi"], 7, None):
+            with self.assertRaisesRegex(ValueError, "string field to attack"):
+                _inject(value, "X", None)
+        suite = dict(SUITE, cases=[dict(SUITE["cases"][0], input={"count": 3})])
+        self.suite.write_text(json.dumps(suite))
+        with self.assertRaisesRegex(ValueError, "string field to attack"):
+            self.run_redteam()
