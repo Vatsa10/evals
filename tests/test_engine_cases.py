@@ -73,3 +73,8 @@ class EngineCaseTests(unittest.TestCase):
         suite = self.live()
         suite["cases"][0]["observation"] = {"output": "answer"}
         self.assertInvalid(suite, "Live cases cannot contain a recorded observation")
+
+    def test_rejects_duplicate_case_ids(self):
+        suite = self.recorded()
+        suite["cases"].append(dict(suite["cases"][0]))
+        self.assertInvalid(suite, "Duplicate case id: case")
