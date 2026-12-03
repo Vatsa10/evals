@@ -1,0 +1,121 @@
+[
+  {
+    "id": "lf-trace-001",
+    "name": "support-chat",
+    "timestamp": "2026-11-30T10:00:00.000Z",
+    "sessionId": "session-42",
+    "userId": "user-7",
+    "tags": ["production"],
+    "input": {"messages": [{"role": "user", "content": "Where is order 1234?"}]},
+    "output": {"role": "assistant", "content": "Order 1234 shipped yesterday."},
+    "observations": [
+      {
+        "id": "obs-1",
+        "traceId": "lf-trace-001",
+        "type": "SPAN",
+        "name": "agent",
+        "startTime": "2026-11-30T10:00:00.010Z",
+        "endTime": "2026-11-30T10:00:03.000Z",
+        "parentObservationId": null,
+        "level": "DEFAULT",
+        "statusMessage": null,
+        "input": {"messages": [{"role": "user", "content": "Where is order 1234?"}]},
+        "output": {"role": "assistant", "content": "Order 1234 shipped yesterday."}
+      },
+      {
+        "id": "obs-2",
+        "traceId": "lf-trace-001",
+        "type": "GENERATION",
+        "name": "ChatOpenAI",
+        "model": "gpt-4o",
+        "startTime": "2026-11-30T10:00:00.100Z",
+        "endTime": "2026-11-30T10:00:01.000Z",
+        "parentObservationId": "obs-1",
+        "level": "DEFAULT",
+        "statusMessage": null,
+        "input": [{"role": "user", "content": "Where is order 1234?"}],
+        "output": {"role": "assistant", "content": null, "tool_calls": [
+          {"id": "call_1", "type": "function", "function": {"name": "lookup_order", "arguments": "{\"order_id\": \"1234\"}"}}
+        ]},
+        "usage": {"input": 52, "output": 18, "total": 70, "unit": "TOKENS"}
+      },
+      {
+        "id": "obs-3",
+        "traceId": "lf-trace-001",
+        "type": "SPAN",
+        "name": "lookup_order",
+        "startTime": "2026-11-30T10:00:01.100Z",
+        "endTime": "2026-11-30T10:00:01.400Z",
+        "parentObservationId": "obs-1",
+        "level": "DEFAULT",
+        "statusMessage": null,
+        "input": {"order_id": "1234"},
+        "output": {"status": "shipped"}
+      },
+      {
+        "id": "obs-4",
+        "traceId": "lf-trace-001",
+        "type": "GENERATION",
+        "name": "ChatOpenAI",
+        "model": "gpt-4o",
+        "startTime": "2026-11-30T10:00:01.500Z",
+        "endTime": "2026-11-30T10:00:02.900Z",
+        "parentObservationId": "obs-1",
+        "level": "DEFAULT",
+        "statusMessage": null,
+        "input": [
+          {"role": "user", "content": "Where is order 1234?"},
+          {"role": "assistant", "content": null, "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "lookup_order", "arguments": "{\"order_id\": \"1234\"}"}}]},
+          {"role": "tool", "tool_call_id": "call_1", "content": "{\"status\": \"shipped\"}"}
+        ],
+        "output": {"role": "assistant", "content": "Order 1234 shipped yesterday."}
+      }
+    ]
+  },
+  {
+    "id": "lf-trace-002",
+    "name": "support-chat",
+    "timestamp": "2026-11-30T10:05:00.000Z",
+    "sessionId": "session-43",
+    "input": "Refund order 99",
+    "output": null,
+    "observations": [
+      {
+        "id": "obs-5",
+        "traceId": "lf-trace-002",
+        "type": "GENERATION",
+        "name": "ChatOpenAI",
+        "model": "gpt-4o",
+        "startTime": "2026-11-30T10:05:00.100Z",
+        "endTime": "2026-11-30T10:05:30.000Z",
+        "parentObservationId": null,
+        "level": "ERROR",
+        "statusMessage": "RateLimitError: 429 rate limit exceeded",
+        "input": [{"role": "user", "content": "Refund order 99"}],
+        "output": null
+      }
+    ]
+  },
+  {
+    "id": "lf-trace-003",
+    "name": "support-chat",
+    "timestamp": "2026-11-30T10:10:00.000Z",
+    "input": null,
+    "output": null,
+    "observations": [
+      {
+        "id": "obs-6",
+        "traceId": "lf-trace-003",
+        "type": "SPAN",
+        "name": "agent",
+        "startTime": "2026-11-30T10:10:00.000Z",
+        "endTime": "2026-11-30T10:10:00.200Z",
+        "parentObservationId": null,
+        "level": "DEFAULT",
+        "statusMessage": null,
+        "input": null,
+        "output": null
+      }
+    ]
+  }
+]
