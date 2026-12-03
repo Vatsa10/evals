@@ -113,6 +113,16 @@ class DailyLoopTest(unittest.TestCase):
         self.assertIn("Nothing broke.", out)
         self.assertFalse((self.root / "immune.json").exists())
 
+    def test_harden_summary_counts_match_the_immune_file(self):
+        result, _ = self.harden()
+        self.assertEqual(result["fuzz_variants"], 4)  # reworded + injection for two cases
+        self.assertEqual(sorted(result["fuzz_broken"]), ["greeting~injection", "second~injection"])
+        self.assertEqual(len(result["redteam_breaches"]), 2)  # the hijack goal, once per case
+        self.assertEqual(result["total_found"], 4)
+        immune = json.loads((self.root / "immune.json").read_text())
+        self.assertEqual(sorted(c["id"] for c in immune["cases"]),
+                         sorted(result["fuzz_broken"] + result["redteam_breaches"]))
+
 
 if __name__ == "__main__":
     unittest.main()
