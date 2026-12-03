@@ -173,9 +173,11 @@ def from_langfuse(path):
         names = {call["name"] for call in requested}
         tools = [{"name": step.get("name") or "tool", "arguments": _json(step.get("input")) or {}} for step in steps
                  if step.get("type") == "TOOL" or (step.get("type") == "SPAN" and step.get("name") in names)]
+        failed = [step for step in steps if step.get("level") == "ERROR"]
+        error = failed and (failed[0].get("statusMessage") or f"{failed[0].get('name', 'observation')} failed")
         traces.append(_trace(item.get("name"), {"format": "langfuse", "trace_id": item.get("id")}, request, reply,
                              _raw_messages(last.get("input")) + _raw_messages(last.get("output")), item.get("sessionId"),
-                             tools, requested))
+                             tools, requested, error))
     return traces
 
 
