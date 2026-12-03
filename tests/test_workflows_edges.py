@@ -86,3 +86,14 @@ class WorkflowEdgeTests(unittest.TestCase):
         self.assertEqual(manifest["improvement_status"], "active")
         self.assertEqual(manifest["attempts_used"], 0)
         self.assertNotIn("decision", manifest)
+
+    def test_plan_counts_regression_suites_trials_and_attempts(self):
+        write_json(self.root / "regression.json", self.suite | {"name": "regression"})
+        self.brief(mode="improve", assets={"suite": "suite.json", "regression_suites": ["regression.json"]},
+                   constraints={"allowed_changes": ["app.py"], "trials": 2, "max_attempts": 1,
+                                "max_target_calls": 7})
+        with patch("evals.workflows.start_improvement") as invoke, \
+                self.assertRaisesRegex(ValueError, "up to 8 target adapter calls; brief budget is 7"):
+            start(self.path, output=self.output)
+        invoke.assert_not_called()
+        self.assertFalse(self.output.exists())
