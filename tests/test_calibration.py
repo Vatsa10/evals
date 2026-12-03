@@ -257,6 +257,15 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertIn("Keep this judge advisory", lines[4])
         self.assertNotIn("ALARM", out)
 
+    def test_cli_exits_one_on_alarm_and_reports_errors(self):
+        rows = examples(2, 2)
+        rows[0]["observation"]["output"] = "crash"
+        code, out = self.run_cli(self.write({"judge": self.judge, "examples": rows}), "--min-tpr", "0.9")
+        self.assertEqual(code, 1)
+        self.assertIn("Judge errors: 1 (counted as disagreements)", out)
+        self.assertIn("ALARM: true-positive rate 50% below required 90%", out)
+        self.assertNotIn("Keep this judge advisory", out)
+
 
 if __name__ == "__main__":
     unittest.main()
