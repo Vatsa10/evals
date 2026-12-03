@@ -93,3 +93,8 @@ class ReportingEdgeTests(unittest.TestCase):
         result = summarize_report(self.report())
         self.assertEqual([(c["category"], c["status"], c["cases"], c["success_rate"]) for c in result["coverage"]],
                          [("llm", "tested", 1, 1.0), ("tools", "untested", 0, None), ("uncategorized", "tested", 1, 0.0)])
+
+    def test_summary_rows_name_failed_graders(self):
+        rows = {r["id"]: r for r in summarize_report(self.report())["cases"]}
+        self.assertEqual((rows["answer"]["status"], rows["answer"]["failed_graders"]), ("passed", []))
+        self.assertEqual((rows["plain"]["status"], rows["plain"]["failed_graders"]), ("failed", ["correct"]))
