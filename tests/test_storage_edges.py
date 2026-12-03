@@ -91,5 +91,12 @@ class StoreEdgeTests(unittest.TestCase):
         self.assertEqual(store.path, target.resolve())
         self.assertTrue(target.is_file())
 
+    def test_explicit_path_overrides_environment_variable(self):
+        with mock.patch.dict(os.environ, {"EVALS_STORE": str(self.root / "env.db")}):
+            store = Store(self.root / "explicit.db")
+        self.assertEqual(store.path.name, "explicit.db")
+        self.assertFalse((self.root / "env.db").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
