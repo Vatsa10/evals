@@ -65,6 +65,11 @@ class ImporterTests(unittest.TestCase):
         self.assertEqual((failed["input"], failed["thread_id"]), ("Refund order 99", "thread-43"))
         self.assertEqual((empty["input"], empty["observation"]), (None, {}))
 
+    def test_langsmith_run_error_marks_the_trace_errored(self):
+        chat, failed, _ = from_langsmith(FIXTURES / "langsmith.jsonl")
+        self.assertEqual((failed["status"], failed["error"]), ("error", "RateLimitError('Error code: 429 - rate limit exceeded')"))
+        self.assertNotIn("status", chat)
+
     def test_langsmith_tool_runs_become_tool_calls(self):
         chat = from_langsmith(FIXTURES / "langsmith.jsonl")[0]
         self.assertEqual(chat["observation"]["tools"], [{"name": "lookup_order", "arguments": {"order_id": "1234"}}])
