@@ -57,5 +57,10 @@ class AdapterEdgeTests(unittest.TestCase):
         config = self.command('import json,os\nprint(json.dumps(os.getcwd()))\n')
         self.assertEqual(Path(invoke(config, {}, self.root)).resolve(), self.root.resolve())
 
+    def test_timeout_raises_runtime_error_with_limit(self):
+        config = self.command("import time\ntime.sleep(5)\n", timeout_seconds=0.3)
+        with self.assertRaisesRegex(RuntimeError, r"Adapter timed out after 0\.3 seconds"):
+            invoke(config, {}, self.root)
+
 if __name__ == "__main__":
     unittest.main()
