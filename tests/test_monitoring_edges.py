@@ -106,5 +106,11 @@ class MonitoringEdgeTests(unittest.TestCase):
         self.assertIsNone(receipt["run_id"])
         self.assertEqual(self.store.counts()["runs"], 0)
 
+    def test_monitor_rejects_bad_interval(self):
+        for interval in (0, -1, float("inf"), float("nan"), True, "1", None):
+            with self.subTest(interval=interval):
+                with self.assertRaisesRegex(ValueError, "interval must be a positive finite number"):
+                    monitor(self.root / "missing.json", self.store, interval=interval, iterations=1)
+
 if __name__ == "__main__":
     unittest.main()
