@@ -1,0 +1,42 @@
+from http.client import HTTPConnection
+import json
+from pathlib import Path
+import tempfile
+from threading import Thread
+import unittest
+
+from evals.server import make_server
+from evals.storage import Store
+
+
+class ServerEdgeTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.store = Store(Path(self.directory.name) / "history.db")
+        server = make_server(port=0, store=self.store)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(server.shutdown)
+        self.port = server.server_port
+
+    def request(self, method, path, body=None, headers=None):
+        connection = HTTPConnection("127.0.0.1", self.port, timeout=5)
+        self.addCleanup(connection.close)
+        connection.request(method, path, body=body, headers=headers or {})
+        response = connection.getresponse()
+        return response.status, json.loads(response.read())
+
+    def post(self, body, headers=None):
+        return self.request("POST", "/api/traces", body, headers)
+
+    def test_only_loopback_hosts_are_allowed(self):
+        for host in ("0.0.0.0", "::", "192.168.1.1", ""):
+            with self.subTest(host=host):
+                with self.assertRaisesRegex(ValueError, "binds to 127.0.0.1 or localhost"):
+                    make_server(host, 0, store=self.store)
+
+if __name__ == "__main__":
+    unittest.main()
