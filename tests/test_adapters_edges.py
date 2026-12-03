@@ -30,5 +30,11 @@ class AdapterEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Unknown adapter type"):
                     validate_adapter({"type": kind}, self.root)
 
+    def test_command_argv_must_be_nonempty_list_of_nonempty_strings(self):
+        for argv in (None, "python app.py", [], [""], ["python", 1], ["python", None]):
+            with self.subTest(argv=argv):
+                with self.assertRaisesRegex(ValueError, "argv must be a nonempty list of strings"):
+                    validate_adapter({"type": "command", "argv": argv}, self.root)
+
 if __name__ == "__main__":
     unittest.main()
