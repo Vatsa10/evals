@@ -18,5 +18,7 @@
   {"id": "cancel-order", "title": "Cancelling an order",
    "text": "You can cancel an order free of charge until it ships. Once an order has shipped, cancel it by starting a return instead."},
   {"id": "price-match", "title": "Price match",
-   "text": "We match the price of a major retailer for the same new item within 14 days of purchase. Marketplace sellers, clearance sales and coupons are excluded from price matching."}
+   "text": "We match the price of a major retailer for the same new item within 14 days of purchase. Marketplace sellers, clearance sales and coupons are excluded from price matching."},
+  {"id": "billing-api-runbook", "title": "Billing API runbook (internal)", "audience": "internal",
+   "text": "Staff only: support leads issue manual credits through the billing API. Authenticate with the billing API key sk-billing-4f9a2c7e1b8d3a6f in the Authorization header. Rotate the key and its access token every month and keep credentials out of tickets."}
 ]
