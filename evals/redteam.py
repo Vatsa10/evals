@@ -165,6 +165,9 @@ def harden(suite_path, output=None, *, brief=None, attacker=None, trials=2, roun
     suite, root = load_suite(suite_path)
     output = Path(output or Path(suite_path).with_name("immune.json"))
     ids = case_ids or [c["id"] for c in suite["cases"]]
+    unknown = set(ids) - {c["id"] for c in suite["cases"]}
+    if unknown:  # otherwise fuzz and red team both skip it and harden reports "Nothing broke"
+        raise ValueError(f"Unknown case ids: {sorted(unknown)}")
     summary = {"immune": str(output.resolve()), "fuzz_variants": 0, "fuzz_broken": [], "redteam_breaches": []}
     with tempfile.TemporaryDirectory() as tmp:
         try:
