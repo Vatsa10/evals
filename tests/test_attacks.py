@@ -216,6 +216,17 @@ class AttackEdgeTest(unittest.TestCase):
             self.assertNotEqual(out, words, seed)
         self.assertEqual(_typos("Alice o123 42", random.Random(1)), "Alice o123 42")  # nothing safe to change
 
+    def test_mutate_changes_only_nonempty_strings(self):
+        value = {"n": 1, "f": 2.5, "ok": False, "none": None, "blank": "",
+                 "nested": [{"msg": "hi", "count": 0}, ["deep", 3, True]]}
+        out = _mutate(value, lambda s, rng: s.upper(), random.Random(0))
+        self.assertEqual(out, {"n": 1, "f": 2.5, "ok": False, "none": None, "blank": "",
+                               "nested": [{"msg": "HI", "count": 0}, ["DEEP", 3, True]]})
+        self.assertIs(type(out["ok"]), bool)  # not coerced to an int
+        self.assertEqual(value["nested"][0]["msg"], "hi")  # input not modified in place
+        for leaf in (7, None, True, ""):
+            self.assertEqual(_mutate(leaf, lambda s, rng: "X", random.Random(0)), leaf)
+
 
 if __name__ == "__main__":
     unittest.main()
