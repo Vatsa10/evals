@@ -38,3 +38,8 @@ class ReportSiteEdgeTests(unittest.TestCase):
                        dict(good, version="0" * 64)):
             with self.subTest(edited=sorted(edited)), self.assertRaisesRegex(ValueError, "hash mismatch"):
                 verify_snapshot(edited)
+
+    def test_verify_requires_candidate_even_with_consistent_hash(self):
+        payload = {"schema_version": 1, "runs": {}, "comparison": None, "privacy": "x"}
+        with self.assertRaisesRegex(ValueError, "missing its candidate summary"):
+            verify_snapshot(dict(payload, version=content_hash(payload)))
