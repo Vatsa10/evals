@@ -152,6 +152,13 @@ class DailyLoopTest(unittest.TestCase):
         for name in ("support", json.loads((self.root / "immune.json").read_text())["name"]):
             self.assertTrue(all(c["trials"] == 3 for c in latest[name]["cases"]), name)
 
+    def test_check_min_reliability_gates_the_suite(self):
+        self.app('def evaluate(r):\n    return {"output": "Happy to help." if "Hi" in r["input"]["message"] else "No.", "tools": []}\n')
+        self.assertEqual(self.cli("check", str(self.suite))[0], 1)  # 50% < default 90%
+        code, out = self.cli("check", str(self.suite), "--min-reliability", "0.5")
+        self.assertEqual(code, 0)
+        self.assertIn("required 50%", out)
+
 
 if __name__ == "__main__":
     unittest.main()
