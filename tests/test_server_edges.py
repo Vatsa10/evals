@@ -53,5 +53,13 @@ class ServerEdgeTests(unittest.TestCase):
                 self.assertEqual(status, 400)
                 self.assertIn("error", body)
 
+    def test_list_filters_by_thread_and_honors_limit(self):
+        for thread in ("a", "a", "b"):
+            self.post(json.dumps({"name": "t", "thread_id": thread, "input": "q", "observation": {"output": "x"}}))
+        status, body = self.request("GET", "/api/traces?thread_id=a&limit=1")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["thread_id"] for item in body["items"]], ["a"])
+        self.assertEqual(len(self.request("GET", "/api/traces?thread_id=a")[1]["items"]), 2)
+
 if __name__ == "__main__":
     unittest.main()
