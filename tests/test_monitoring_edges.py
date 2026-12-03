@@ -90,5 +90,11 @@ class MonitoringEdgeTests(unittest.TestCase):
         self.assertEqual(run["trials"][0]["case_id"], receipt["trace_id"])
         self.assertEqual(self.alerts(), [])
 
+    def test_failed_policy_run_is_saved_as_failed_with_run_alert(self):
+        receipt = record_trace({"name": "t", "input": "q", "observation": {"output": "nope"}}, self.store, self.policy)
+        self.assertEqual(self.store.get("runs", receipt["run_id"])["status"], "failed")
+        [alert] = self.alerts()
+        self.assertEqual(alert["run_id"], receipt["run_id"])
+
 if __name__ == "__main__":
     unittest.main()
