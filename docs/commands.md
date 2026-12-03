@@ -182,7 +182,7 @@ evals calibrate labels.json --min-tpr 0.9 --min-tnr 0.9 --tolerance 0.1
 | Command | What it does |
 | --- | --- |
 | `check` | Daily gate: runs the suite (`--min-reliability`, default 0.9) and `immune.json` next to it (must be 1.0). Exit 0 only if both pass |
-| `harden` | Fuzzes every case, red-teams every case, and keeps every breach in `immune.json`. Exit 1 when anything broke |
+| `harden` | Fuzzes every case, red-teams every case, and keeps every breach in `immune.json`. `--multi-turn` adds conversation attacks (targets that read `input.conversation` only). Exit 1 when anything broke |
 | `run --min-reliability` | Gates on pass^k: exit 0 only if this share of cases passed every trial and nothing errored. Advisory judges never gate |
 | `simulate` | Writes synthetic support-agent traces graded by guardrail `trace_rule` checks. `--policy` replaces the built-in guardrails |
 | `import-traces` | Records traces from an exported file: `--format otel` (OTLP JSON), `langfuse` (trace export JSON) or `langsmith` (runs JSONL). Offline, no SDK. `--policy` grades each trace. Prints counts, traces that broke a rule, incomplete captures and the next `catch`. Exit 1 when a trace broke a rule |
