@@ -104,3 +104,17 @@ class WorkflowEdgeTests(unittest.TestCase):
         _, manifest = start(self.path, output=self.output)
         self.assertEqual(manifest["planned_target_calls"], 1)
         self.assertEqual(manifest["summary"]["failed"], 1)
+
+    def test_recorded_suites_are_limited(self):
+        recorded = {"schema_version": 1, "name": "replay", "mode": "recorded",
+                    "cases": [{"id": "answer", "input": "question", "observation": {"output": "answer"},
+                               "graders": [{"type": "equals", "expected": "answer"}]}]}
+        write_json(self.root / "recorded.json", recorded)
+        self.brief(assets={"suite": "recorded.json"}, constraints={"trials": 3})
+        with self.assertRaisesRegex(ValueError, "cannot be repeated"):
+            start(self.path, output=self.output)
+        self.path.unlink()
+        self.brief(mode="improve", assets={"suite": "recorded.json"}, constraints={"allowed_changes": ["app.py"]})
+        with self.assertRaisesRegex(ValueError, "require live suites"):
+            start(self.path, output=self.output)
+        self.assertFalse(self.output.exists())
