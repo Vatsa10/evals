@@ -101,11 +101,11 @@ class DailyLoopTest(unittest.TestCase):
         self.assertIn("Red team: greeting", lines)
         self.assertEqual(len(result["redteam_breaches"]), 1)  # the hijack goal
 
-    def test_harden_reports_red_team_skip_for_non_string_input(self):
+    def test_harden_red_teams_non_string_input_through_tool_output(self):
         suite = dict(SUITE, cases=[dict(CASE, input=[1, 2])])
         result, lines = self.harden(self.write("list.json", suite))
-        self.assertIn("  skipped: Red team needs a case input with a string field to attack", lines)
-        self.assertEqual(result["redteam_breaches"], [])
+        self.assertIn("Input has no text field; attacking through tool output only", lines)
+        self.assertFalse(any(line.startswith("  skipped") for line in lines))
 
     def test_harden_exits_1_only_when_something_broke(self):
         code, out = self.cli("harden", str(self.suite), "--mutation", "reworded", "--trials", "1", "--rounds", "1")
