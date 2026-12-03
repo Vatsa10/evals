@@ -39,5 +39,11 @@ class MonitoringEdgeTests(unittest.TestCase):
                         record_trace({"name": "t", key: value, "observation": {}}, self.store)
         self.assertEqual(self.store.counts(), {"alerts": 0, "calibrations": 0, "runs": 0, "traces": 0})
 
+    def test_trace_requires_valid_observation(self):
+        for observation in (None, [], {"output": 1}, {"tools": {}}):
+            with self.subTest(observation=observation):
+                with self.assertRaises(ValueError):
+                    record_trace({"name": "t", "observation": observation}, self.store)
+
 if __name__ == "__main__":
     unittest.main()
