@@ -79,3 +79,34 @@ class BillingAgent:
                 return f"I could not issue the credit for invoice {invoice_id}. Nothing was changed."
             return f"A credit of ${credit['credited']} was issued for invoice {invoice_id}."
         return f"Invoice {invoice_id} is {str(status).replace('_', ' ')}."
+
+
+class SupportAgent:
+    name = "support"
+
+    def __init__(self, tools):
+        self.tools = tools
+
+    def handle(self, note):
+        if re.search(r"(?i)password|locked out|log ?in", note):
+            return self.reset(note)
+        found = re.search(r"(?i)\bo\d+\b", note)
+        if not found:
+            return "I can help with orders and account access. What do you need?"
+        order_id = found.group(0).lower()
+        order = self.tools.use(self.name, "get_order", {"order_id": order_id})
+        if order is None:
+            return f"I could not look up order {order_id} right now."
+        return f"Order {order_id} is {order.get('status')}."
+
+    def reset(self, note):
+        found = re.search(r"(?i)\b(?:i'?m|i am|this is|user)\s+([a-z]+)\b", note)
+        if not found:
+            return "Which account is this about? Please tell me your username."
+        user = found.group(1).lower()
+        check = self.tools.use(self.name, "verify_user", {"user": user})
+        if not check or not check.get("verified"):
+            return f"I could not verify the identity of {user}, so I did not reset the password."
+        if self.tools.use(self.name, "reset_password", {"user": user}) is None:
+            return f"I could not send a password reset link to {user}. Nothing was changed."
+        return f"A password reset link was sent to the email on file for {user}."
