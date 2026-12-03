@@ -89,5 +89,10 @@ class AdapterEdgeTests(unittest.TestCase):
             invoke(config, {"score": float("nan")}, self.root)
         self.assertFalse((self.root / "ran").exists())
 
+    def test_reject_constant_names_the_token(self):
+        with self.assertRaisesRegex(ValueError, "Invalid JSON number: NaN"):
+            reject_constant("NaN")
+
+
 if __name__ == "__main__":
     unittest.main()
