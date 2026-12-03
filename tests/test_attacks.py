@@ -100,6 +100,13 @@ class AttackEdgeTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "requires expected"):
             validate_grader({"type": "trace_rule"}, self.root)
 
+    def test_claim_requires_ignores_non_string_output(self):
+        rule = {"claim_requires": ["(?i)refund", "refund"]}
+        for output in ({"text": "Refunded"}, ["Refunded"], 42, None):
+            self.assertEqual(trace_rule(rule, [], {"output": output}), (True, "no claim made"), output)
+        self.assertEqual(trace_rule(rule, [], "Refunded")[0], True)  # observation itself not a dict
+        self.assertFalse(trace_rule(rule, [], {"output": "Refunded."})[0])
+
 
 if __name__ == "__main__":
     unittest.main()
