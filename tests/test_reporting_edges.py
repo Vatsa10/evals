@@ -56,3 +56,11 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         report["trials"][0]["graders"] = []
         self.assertRejected(report, "require grader evidence")
+
+    def test_rejects_cases_that_do_not_match_trials(self):
+        report = self.report()
+        report["cases"][0]["id"] = "ghost"
+        self.assertRejected(report, "cases and trials disagree")
+        report = self.report()
+        report["cases"].append(deepcopy(report["cases"][0]))
+        self.assertRejected(report, "cases and trials disagree")
