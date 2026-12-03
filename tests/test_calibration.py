@@ -266,6 +266,15 @@ class CalibrationEdgeCaseTest(unittest.TestCase):
         self.assertIn("ALARM: true-positive rate 50% below required 90%", out)
         self.assertNotIn("Keep this judge advisory", out)
 
+    def test_cli_exits_two_on_invalid_labels(self):
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = main(["calibrate", str(self.write({"judge": self.judge, "examples": examples(2, 0)})),
+                         "--store", str(self.store)])
+        self.assertEqual(code, 2)
+        self.assertIn("evals: Label both outcomes", err.getvalue())
+        self.assertEqual(self.run_cli(self.root / "missing.json")[0], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
