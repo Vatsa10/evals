@@ -113,11 +113,29 @@ def _request(value):
     return None if value in ("", [], {}) else value
 
 
-def _trace(name, source, request, reply, history=(), thread_id=None):
+def _requested(value):
+    """Tool calls a model asked for in its output (OpenAI tool_calls, LangChain args, GenAI tool_call parts)."""
+    calls = []
+    for message in _raw_messages(value):
+        message = message["kwargs"] if isinstance(message.get("kwargs"), dict) else message
+        parts = [p for p in message.get("parts") or [] if isinstance(p, dict) and p.get("type") == "tool_call"]
+        for call in (message.get("tool_calls") or []) + parts:
+            function = call.get("function") or call
+            if isinstance(function.get("name"), str):
+                calls.append({"name": function["name"],
+                              "arguments": _json(function.get("arguments", function.get("args", {})))})
+    return calls
+
+
+def _trace(name, source, request, reply, history=(), thread_id=None, tools=(), requested=()):
     observation = {}
     messages = _messages(list(history))
     if messages:
         observation["messages"] = messages
+    # Executed tool spans win; tool calls the model only asked for stand in when no tool span was captured.
+    tools = list(tools) or list(requested)
+    if tools:
+        observation["tools"] = tools
     output = _text(_json(reply))
     if output:
         observation["output"] = output
@@ -169,11 +187,16 @@ def _otel_trace(trace_id, spans):
     ids = {span.get("spanId") for span in spans}
     root = next((span for span in spans if span.get("parentSpanId") not in ids), spans[0])
     field = lambda span, name: _json(otel_attribute(span["attributes"], name))
-    talk = [span for span in spans if field(span, "input") is not None or field(span, "output") is not None]
+    is_tool = lambda span: field(span, "operation") == "execute_tool" or field(span, "tool_name") is not None
+    tools = [{"name": field(span, "tool_name") or span.get("name") or "tool", "arguments": field(span, "tool_arguments") or {}}
+             for span in spans if is_tool(span)]
+    talk = [span for span in spans if not is_tool(span)
+            and (field(span, "input") is not None or field(span, "output") is not None)]
+    requested = [call for span in talk for call in _requested(field(span, "output"))]
     # The span that starts first asked the question; the one that ends last answered (the root, if it records both).
     first = talk[0] if talk else {"attributes": {}}
     last = max(talk, key=lambda span: int(span.get("endTimeUnixNano") or 0)) if talk else {"attributes": {}}
     thread = next((field(span, "conversation") for span in spans if field(span, "conversation")), None)
     history = _raw_messages(field(last, "input")) + _raw_messages(field(last, "output"))
     return _trace(root.get("name"), {"format": "otel", "trace_id": trace_id}, field(first, "input"),
-                  field(last, "output"), history, thread)
+                  field(last, "output"), history, thread, tools, requested)
