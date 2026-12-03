@@ -48,5 +48,14 @@ class TracingEdgeTests(unittest.TestCase):
                 request.update(output=42)
         self.assertIsNone(request.receipt)
 
+    def test_trace_records_timing_status_and_empty_span_list(self):
+        with trace("t", input="q", thread_id="c", store=self.store) as request:
+            request.update(output="a")
+        saved = self.store.get("traces", request.receipt["trace_id"])
+        self.assertEqual((saved["status"], saved["thread_id"], saved["observation"]["trace"]), ("ok", "c", []))
+        self.assertGreaterEqual(saved["duration_ms"], 0)
+        self.assertLessEqual(saved["started_at"], saved["finished_at"])
+        self.assertEqual(self.store.counts()["alerts"], 0)
+
 if __name__ == "__main__":
     unittest.main()
