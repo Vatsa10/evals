@@ -105,6 +105,11 @@ def source_digest(adapter, root):
     return None
 
 
+def judge_fingerprint(judge, root):
+    """Pin the exact judge: config (model, rubric, version field) and adapter source."""
+    return digest({"judge": judge, "source": source_digest(judge.get("adapter"), root)})
+
+
 def run_suite(suite, root, trials=None, *, target_invoker=None):
     root = Path(root).resolve()
     suite = json.loads(json.dumps(suite, allow_nan=False))

@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from evals.artifacts import read_json
-from evals.engine import digest, source_digest, validate_observation
+from evals.engine import digest, judge_fingerprint, validate_observation
 from evals.graders import grade, validate_grader
 from evals.storage import Store
 
@@ -45,8 +45,7 @@ def calibrate(path, *, store=None, tolerance=0.1, min_tpr=None, min_tnr=None):
     negatives = [r for r in rows if r["label"] == "fail"]
     tp = sum(r["judge"] == "passed" for r in positives)
     tn = sum(r["judge"] == "failed" for r in negatives)
-    # Pin the exact judge: config (model, rubric, version field), adapter source, and the labeled set.
-    fingerprint = digest({"judge": judge, "source": source_digest(judge.get("adapter"), root)})
+    fingerprint = judge_fingerprint(judge, root)
     record = {"name": judge["id"], "judge_fingerprint": fingerprint, "labels_sha256": digest(labels["examples"]),
               "tpr": tp / len(positives), "tnr": tn / len(negatives),
               "tpr_ci": wilson(tp, len(positives)), "tnr_ci": wilson(tn, len(negatives)),
