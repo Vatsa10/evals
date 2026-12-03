@@ -257,3 +257,12 @@ class EngineCaseTests(unittest.TestCase):
         metric, = comparison["metric_regressions"]
         self.assertEqual((metric["baseline_score"], metric["candidate_score"], metric["score_delta"], metric["pass_rate_delta"]),
                          (1.0, 0.5, -0.5, 0.0))
+
+    def test_compare_flags_lost_score_as_metric_regression(self):
+        graders = [{"type": "equals", "path": "/state", "expected": "done"}]
+        before = run_suite(self.recorded({"output": "a", "state": "done"}, graders), self.root)
+        after = run_suite(self.recorded({"output": "a"}, graders), self.root)
+        comparison = compare_reports(before, after)
+        metric, = comparison["metric_regressions"]
+        self.assertEqual((metric["candidate_score"], metric["score_delta"]), (None, None))
+        self.assertEqual(comparison["candidate_errors"], 1)
