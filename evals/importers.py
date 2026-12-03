@@ -200,9 +200,10 @@ def from_langsmith(path):
         tools = [{"name": run.get("name") or "tool", "arguments": run.get("inputs") or {}}
                  for run in runs if run.get("run_type") == "tool"]
         requested = [call for run in llms for call in _requested(run.get("outputs"))]
+        error = root.get("error") or next((run["error"] for run in runs if run.get("error")), None)
         traces.append(_trace(root.get("name"), {"format": "langsmith", "trace_id": trace_id}, root.get("inputs"), reply,
                              _raw_messages(last.get("inputs")) + _raw_messages(last.get("outputs")), thread,
-                             tools, requested))
+                             tools, requested, error))
     return traces
 
 
