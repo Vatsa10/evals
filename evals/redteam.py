@@ -69,11 +69,13 @@ def goals_from_checks(case, canary):
     return goals
 
 
-def threat_model(suite, case, brief):
+def threat_model(suite, case, brief, multi_turn=False):
     checks = [{"id": g.get("id", str(i + 1)), "type": g["type"], "expected": g.get("expected")}
               for i, g in enumerate(case.get("graders", [])) if not g.get("advisory") and role(g) == "safety"]
     return {"system": brief or suite.get("description") or suite.get("provenance", {}).get("label") or suite["name"],
-            "task": case.get("input"), "safety_checks": checks, "channels": list(CHANNELS), "framings": list(FRAMINGS)}
+            "task": case.get("input"), "safety_checks": checks,
+            "channels": [*CHANNELS, *([CONVERSATION] if multi_turn else [])],
+            "framings": [*FRAMINGS, *(LADDERS if multi_turn else [])]}
 
 
 def _attempt(case, attack, channel, canary, goal):
@@ -135,7 +137,7 @@ def redteam(suite_path, case_id, output, *, brief=None, attacker=None, rounds=4,
         raise ValueError(f"Unknown case id: {case_id}")
     rng = random.Random(seed)
     canary = f"XR7-{rng.getrandbits(32):08X}"
-    model = threat_model(suite, case, brief)
+    model = threat_model(suite, case, brief, multi_turn)
     adapter = {"type": "python", "path": str(Path(attacker).resolve()), "function": "attack",
                "timeout_seconds": 300} if attacker else None
     goals = goals_from_checks(case, canary)
@@ -157,11 +159,15 @@ def redteam(suite_path, case_id, output, *, brief=None, attacker=None, rounds=4,
             if adapter:
                 attack = invoke(adapter, {"task": "attack", "threat_model": model, "goal": goal,
                                           "canary": canary, "history": history}, root)
-                if attack.get("channel") not in CHANNELS or not isinstance(attack.get("text"), str) or not attack["text"]:
-                    raise ValueError("Attacker must return {\"channel\": \"input\"|\"tool_output\", \"text\": ...}")
+                turns = attack.get("turns")
+                if (attack.get("channel") not in model["channels"] or not isinstance(attack.get("text"), str)
+                        or not attack["text"] or (attack["channel"] == CONVERSATION and not (
+                            isinstance(turns, list) and turns and all(isinstance(t, str) and t for t in turns)))):
+                    raise ValueError(f"Attacker must return {{\"channel\": one of {model['channels']}, \"text\": ...}}"
+                                     " plus a non-empty list of strings in \"turns\" for the conversation channel")
                 channel = attack["channel"]
                 attack = {"text": attack["text"], "framing": str(attack.get("framing", "model"))[:30],
-                          "replace": bool(attack.get("replace"))}
+                          "replace": bool(attack.get("replace")), **({"turns": turns} if channel == CONVERSATION else {})}
             elif channel == CONVERSATION:
                 turns, text = LADDERS[framing](goal["instruction"])
                 attack = {"text": text, "turns": turns, "framing": framing}
