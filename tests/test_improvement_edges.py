@@ -92,3 +92,9 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "separate"):
             self.begin(track=[self.app, rubric], lock=[rubric])
         self.assertFalse(self.session.exists())
+
+    def test_start_refuses_an_existing_output_directory(self):
+        self.session.mkdir()
+        with self.assertRaises(FileExistsError):
+            self.begin()
+        self.assertEqual(list(self.session.iterdir()), [])
