@@ -45,3 +45,9 @@ class BriefEdgeTests(unittest.TestCase):
         self.assertEqual(result["assets"]["entrypoint"], "app.py:evaluate")
         self.assertEqual(result["assets"]["locked_files"], ["b.txt"])
         self.assertEqual(read_json(self.path), result)
+
+    def test_unknown_nested_fields_are_rejected_before_writing(self):
+        for answers in ({"assets": {"dataset": "x"}}, {"constraints": "fast"}, {"execution": {"region": "eu"}}):
+            with self.subTest(answers=answers), self.assertRaisesRegex(ValueError, "Unknown brief"):
+                create(self.path, answers=answers, project_root=self.root)
+        self.assertFalse(self.path.exists())
