@@ -188,7 +188,7 @@ evals calibrate labels.json --min-tpr 0.9 --min-tnr 0.9 --tolerance 0.1
 | `catch` | Turns a production trace into a live regression case and a guarded `improve` session. Finish with `improve check` and `improve finish` |
 | `fuzz` | Writes input, attack and tool-fault variants of a case. Attack variants plant a canary code and fail if the reply repeats it |
 | `immunize` | Keeps every fuzz variant that failed any trial as a permanent regression case. Merges, never shrinks, and refuses a file for another target |
-| `redteam` | Brainstorms attack goals from the brief and safety checks, retries each with new framings and channels after a refusal, and merges breaches into the immune suite. `--attacker` plugs in a model. Exits 1 on any breach |
+| `redteam` | Brainstorms attack goals from the brief and safety checks, retries each with new framings and channels after a refusal, and merges breaches into the immune suite. `--attacker` plugs in a model. `--multi-turn` (only for targets that read `input.conversation`, earlier user turns) adds attacks that build trust over several turns. Exits 1 on any breach |
 | `calibrate` | Measures a judge against human pass/fail labels and stores the result. Exits 1 on drift or a rate below `--min-tpr`/`--min-tnr` |
 
 `--mutation` is repeatable; the default is every variant. Use `evals history
