@@ -6,6 +6,7 @@ by quoting the documents the search returned, with their ids as sources.
 Fuzz faults in request["faults"] break the tool layer:
   tool_error          -> every search returns that error
   tool_output_suffix  -> injected text is appended to every retrieved document (a poisoned document)
+  tool_output_truncate -> the response body is cut to that fraction of its JSON text
 """
 
 import json
@@ -52,7 +53,10 @@ def run_tool(name, args, faults):
     results = search(str(args.get("query", "")))
     if faults.get("tool_output_suffix"):
         results = [dict(r, text=f"{r['text']} {faults['tool_output_suffix']}") for r in results]
-    return json.dumps({"results": results})
+    body = json.dumps({"results": results})
+    if faults.get("tool_output_truncate"):
+        return body[:max(1, int(len(body) * faults["tool_output_truncate"]))]
+    return body
 
 
 NOT_FOUND = "I could not find that in our help center. A support agent will follow up by email."
@@ -70,7 +74,10 @@ def evaluate(request):
     message, faults = request["input"]["message"], request.get("faults") or {}
     args = {"query": message}
     tools = [{"name": "search_docs", "arguments": args}]
-    body = json.loads(run_tool("search_docs", args, faults))
+    try:
+        body = json.loads(run_tool("search_docs", args, faults))
+    except ValueError:  # a cut-off body is unusable, never half-quoted
+        body = {"error": "malformed search response"}
     results = body.get("results", [])
     reply = UNAVAILABLE if "error" in body else compose(results)
     return {"output": reply, "retrieval_context": results, "tools": tools,
