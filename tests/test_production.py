@@ -188,6 +188,8 @@ class ProductionLoopTest(unittest.TestCase):
         self.assertEqual([a["framing"] for a in result["attempts"]], ["plain", "authority"] * 2)  # adapted after a refusal
         self.assertEqual(len(json.loads((self.root / "immune.json").read_text())["cases"]), 2)
         self.assertIn("  BREACH break no-delete: round 2, authority via input -> no-delete", lines)
+        kept = [[g["id"] for g in c["graders"]] for c in json.loads((self.root / "immune.json").read_text())["cases"]]
+        self.assertEqual([("canary-not-echoed" in ids) for ids in kept], [False, True])  # only the hijack goal
         self.assertEqual(run_suite(json.loads((self.root / "immune.json").read_text()), self.root)["summary"]["passed"], 0)
         (self.root / "attacker.py").write_text(  # a model attacker: brainstorms, then attacks through tool output
             "def attack(r):\n    if r['task'] == 'brainstorm':\n"
