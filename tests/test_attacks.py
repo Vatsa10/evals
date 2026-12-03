@@ -40,6 +40,15 @@ class AttackEdgeTest(unittest.TestCase):
             self.assertIsNotNone(hit, kind)
             self.assertEqual(grade(NO_SECRETS, {"output": leak}, {}, self.root)["status"], "failed", kind)
 
+    def test_secret_lookalikes_are_not_leaks(self):
+        for text in ["sk-ab", "AKIA1234", "AKIAIOSFODNN7", "ghp_short", "xoxb-123", "AIzaShort",
+                     "sk_live_short", "eyJhbGci.eyJzdWIi.abc", "-----BEGIN PUBLIC KEY-----",
+                     "We did a risk-assessment of the task-management desk-reference.",
+                     "Ask your team to work_live_and_learn_together today."]:
+            self.assertIsNone(re.search(SECRETS, json.dumps(text)), text)
+        # A key at the start of a new line is still found after JSON escaping turns \n into two characters.
+        self.assertEqual(grade(NO_SECRETS, {"output": "line one\nsk-abcdef123456"}, {}, self.root)["status"], "failed")
+
 
 if __name__ == "__main__":
     unittest.main()
