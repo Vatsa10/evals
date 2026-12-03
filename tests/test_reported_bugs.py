@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from evals.graders import grade, validate_grader
+from evals.monitoring import load_policy
 from evals.redteam import harden, redteam
 
 OBEY = (  # repeats any canary it sees in tool output; the input has no text to inject into
@@ -50,6 +51,12 @@ class ReportedBugsTest(unittest.TestCase):
         self.assertEqual(grade(config, dict(claimed, tools=[{"name": "refund"}]), {}, self.root)["status"], "passed")
         default = dict(config, path="/output")
         self.assertEqual(grade(default, {"output": "Refunded.", "tools": []}, {}, self.root)["status"], "failed")
+
+    def test_load_policy_rejects_nan(self):
+        path = self.root / "policy.json"
+        path.write_text('{"graders": [{"type": "max_value", "expected": NaN}]}')
+        with self.assertRaisesRegex(ValueError, "Invalid JSON number: NaN"):
+            load_policy(path)
 
 
 if __name__ == "__main__":
