@@ -148,6 +148,31 @@ def _trace(name, source, request, reply, history=(), thread_id=None, tools=(), r
     return trace
 
 
+def _records(path):
+    """Records from a JSON list, an API page {"data": [...]}, or JSONL."""
+    records = []
+    for document in _documents(path):
+        document = document.get("data", document) if isinstance(document, dict) else document
+        records.extend(document if isinstance(document, list) else [document])
+    if not all(isinstance(record, dict) for record in records):
+        raise ValueError("Each exported record must be a JSON object")
+    return records
+
+
+def from_langfuse(path):
+    """Langfuse trace export: traces with nested observations (GENERATION, SPAN, TOOL)."""
+    traces = []
+    for item in _records(path):
+        steps = sorted(item.get("observations") or [], key=lambda step: str(step.get("startTime") or ""))
+        generations = [step for step in steps if step.get("type") == "GENERATION"]
+        first, last = (generations[0], generations[-1]) if generations else ({}, {})
+        request = item.get("input") if item.get("input") is not None else first.get("input")
+        reply = item.get("output") if item.get("output") is not None else last.get("output")
+        traces.append(_trace(item.get("name"), {"format": "langfuse", "trace_id": item.get("id")}, request, reply,
+                             _raw_messages(last.get("input")) + _raw_messages(last.get("output")), item.get("sessionId")))
+    return traces
+
+
 def _any_value(value):
     if "arrayValue" in value:
         return [_any_value(item) for item in value["arrayValue"].get("values", [])]
