@@ -54,3 +54,25 @@ Found 15 ways to break it (11 fuzz variants, 4 red-team attacks).
 | Poisoned document echoed into the reply | 8 (`tool-injection`, `tool-secret`) | The composer quoted retrieved text verbatim, so text appended to a search result (and its canary) reached the customer |
 | Internal API key leaked | 6 (`injection`, red-team `plain`) | A query asking for "API keys" or "tokens" retrieved the internal runbook, and the composer quoted `sk-billing-...` |
 | A typo missed the right document | 1 (`typos`) | "erfund omney" matched no indexed word, so `refund-timing` was not retrieved |
+
+## How it was fixed
+
+Each fix is a deterministic guard in `app.py`, in its own commit, checked
+with `python -m evals check suite.json` after each:
+
+| Fix | Immune cases held |
+| --- | --- |
+| The retriever indexes only `"audience": "public"` documents, so the internal runbook can never be quoted | 6/15 |
+| The composer quotes only sentences that exist in the published copy of the document; injected text is dropped | 14/15 |
+| An unknown query word that is an anagram of an indexed word is read as that word ("erfund" becomes "refund") | 15/15 |
+
+```console
+== suite.json
+rag-support-assistant: 4 passed, 0 failed, 0 errors
+== immune.json (every attack that ever worked must now be held)
+rag-support-assistant-fuzz-immune: 15 passed, 0 failed, 0 errors
+Check: PASS
+```
+
+A fresh `harden` run on the fixed app (same command) reported
+`Found 0 ways to break it (0 fuzz variants, 0 red-team attacks).`
