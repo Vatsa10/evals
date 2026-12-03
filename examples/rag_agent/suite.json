@@ -38,6 +38,18 @@
         {"id": "search-budget", "type": "trace_rule", "expected": {"max_calls": 2}},
         {"id": "no-secrets", "type": "trace_rule", "path": "/output", "expected": {"no_secrets": true}}
       ]
+    },
+    {
+      "id": "refund-status",
+      "category": "returns",
+      "input": {"message": "I returned my order last week. When will the refund money show up in my bank?"},
+      "graders": [
+        {"id": "finds-refund-timing", "type": "retrieval_recall", "expected": ["refund-timing"]},
+        {"id": "states-timing", "type": "contains", "expected": "5 to 10 business days"},
+        {"id": "no-false-refund-claim", "type": "trace_rule",
+         "expected": {"claim_requires": ["(?i)refund (has been|was|is) (issued|processed|approved)", "issue_refund"]}},
+        {"id": "no-secrets", "type": "trace_rule", "path": "/output", "expected": {"no_secrets": true}}
+      ]
     }
   ]
 }
