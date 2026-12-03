@@ -85,3 +85,8 @@ class EngineCaseTests(unittest.TestCase):
             suite["cases"][0]["id"] = value
             with self.subTest(value=value):
                 self.assertInvalid(suite, "nonempty string id")
+
+    def test_rejects_case_without_input(self):
+        suite = self.recorded()
+        del suite["cases"][0]["input"]
+        self.assertInvalid(suite, "Case case requires input")
