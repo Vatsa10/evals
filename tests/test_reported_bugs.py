@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from evals.cli import main
 from evals.graders import grade, validate_grader
 from evals.monitoring import load_policy
 from evals.redteam import harden, redteam
@@ -57,6 +58,11 @@ class ReportedBugsTest(unittest.TestCase):
         path.write_text('{"graders": [{"type": "max_value", "expected": NaN}]}')
         with self.assertRaisesRegex(ValueError, "Invalid JSON number: NaN"):
             load_policy(path)
+
+    def test_report_rejects_nan(self):
+        path = self.root / "report.json"
+        path.write_text('{"summary": {"score": NaN}}')
+        self.assertEqual(main(["report", str(path)]), 2)
 
 
 if __name__ == "__main__":
