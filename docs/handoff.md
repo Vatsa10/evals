@@ -229,9 +229,9 @@ attack's success reports "held"; plant a canary so obedience is visible.
    Not done: live API pull from Langfuse, LangSmith or a collector, and PostHog.
 2. **Sampling by intent:** pick production traces to `catch` by cluster, not at random.
    Needs the integrations first.
-3. **Multi-turn follow-ups:** `redteam --multi-turn` is built (section 7). Still open: pass the
-   flag through `harden`, teach `examples/claude_agent/attacker.py` to write conversation
-   attacks, and run a live multi-turn round against the Claude example.
+3. **Adaptive attacker depth:** multi-turn is wired end to end (`harden --multi-turn`, the Claude
+   attacker writes conversation attacks). Live, the hardened Claude example held 8 goals over 2
+   rounds. Next: more rounds and goals per run, and attacker memory across runs.
 4. **Sandbox replay:** skipped on purpose. `catch` re-runs live; the isolated verifier already
    runs targets in containers. Build only if users need isolated side effects.
 5. **Talk to teams** running agents in production; the research still has no interviews.
