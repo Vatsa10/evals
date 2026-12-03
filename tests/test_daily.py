@@ -86,6 +86,11 @@ class DailyLoopTest(unittest.TestCase):
         self.assertIn("Red team: second", lines)
         self.assertNotIn("Red team: greeting", lines)
 
+    def test_harden_rejects_unknown_case_ids(self):
+        with self.assertRaisesRegex(ValueError, "Unknown case ids: \\['typo'\\]"):
+            self.harden(case_ids=["typo"])
+        self.assertEqual(self.cli("harden", str(self.suite), "--case", "typo")[0], 2)
+
     def test_harden_reports_fuzz_value_error_as_skipped_and_still_red_teams(self):
         suite = dict(SUITE, cases=[dict(CASE, graders=CASE["graders"][:1])])  # no safety check: timeout has no variant
         result, lines = self.harden(self.write("success-only.json", suite), mutations=["timeout"])
