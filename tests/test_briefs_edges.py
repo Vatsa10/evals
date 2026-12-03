@@ -119,3 +119,21 @@ class BriefEdgeTests(unittest.TestCase):
             create(self.path, answers={"goal": "Replacement"}, project_root=self.root)
         self.assertEqual(self.cli("brief", "init", self.path, "--project-root", self.root), 2)
         self.assertEqual(self.path.read_bytes(), before)
+
+    def test_validate_rejects_malformed_briefs(self):
+        good = deepcopy(TEMPLATE)
+        validate(good)
+        bad = {"schema_version True": good | {"schema_version": True},
+               "null project_root": good | {"project_root": None},
+               "blank target": good | {"target": "  "},
+               "extra key": good | {"owner": "me"},
+               "three reports": good | {"assets": good["assets"] | {"reports": ["a", "b", "c"]}},
+               "blank list item": good | {"system_types": [""]},
+               "unknown environment": good | {"execution": {"environment": "cloud", "side_effects": None}},
+               "zero budget": good | {"constraints": good["constraints"] | {"max_target_calls": 0}}}
+        for label, brief in bad.items():
+            with self.subTest(label), self.assertRaises(ValueError):
+                validate(brief)
+        write_json(self.path, bad["extra key"])
+        with self.assertRaisesRegex(ValueError, "Invalid brief schema"):
+            load(self.path)
