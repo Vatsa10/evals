@@ -126,3 +126,8 @@ class EngineCaseTests(unittest.TestCase):
             validate_observation({"output": 1})
         with self.assertRaisesRegex(ValueError, "JSON object"):
             validate_observation(["output"])
+
+    def test_observation_rejects_nan_and_infinity(self):
+        for value in (float("nan"), float("inf")):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_observation({"output": "answer", "usage": {"tokens": value}})
