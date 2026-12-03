@@ -184,6 +184,16 @@ def main(argv=None):
     immune.add_argument("report", type=Path, help="Report from `evals run fuzzed.json`")
     immune.add_argument("--fuzzed", type=Path, required=True, help="The fuzzed suite that report ran")
     immune.add_argument("--output", type=Path, required=True, help="Immune suite; created, or merged into if it exists")
+    red = commands.add_parser("redteam", help="Brainstorm attacks on a case, adapt to refusals, keep breaches as immune cases")
+    red.add_argument("suite", type=Path)
+    red.add_argument("--case", required=True, help="Case whose task the attacks hijack")
+    red.add_argument("--output", type=Path, required=True, help="Immune suite; breaches are merged into it")
+    red.add_argument("--brief", help="What the system is for and what it must never do (shapes the attacks)")
+    red.add_argument("--attacker", type=Path, help="Python file with attack(request) for a model attacker; default built in")
+    red.add_argument("--rounds", type=int, default=4, help="Attempts per goal before it counts as held")
+    red.add_argument("--trials", type=int, default=1)
+    red.add_argument("--seed", type=int, default=7)
+    red.add_argument("--log", type=Path, help="Write every attempt (attack, reply, verdict) to this JSON file")
     calibration = commands.add_parser("calibrate", help="Measure a judge against human labels and alarm on drift")
     calibration.add_argument("labels", type=Path, help='{"judge": {grader}, "examples": [{observation, label}]}')
     calibration.add_argument("--min-tpr", type=float, help="Fail if the judge passes fewer good outputs than this")
@@ -444,6 +454,19 @@ def main(argv=None):
             print(f"Fix: evals improve start {result['suite']} --goal \"Hold every known attack\" --track <app.py> "
                   "--regression-suite <suite.json>")
             print(f"Then gate CI on it: evals run {result['suite']} --trials 3 --min-reliability 1.0")
+        elif args.command == "redteam":
+            from evals.redteam import redteam
+            result = redteam(args.suite, args.case, args.output, brief=args.brief, attacker=args.attacker,
+                             rounds=args.rounds, trials=args.trials, seed=args.seed)
+            if args.log:
+                write_report(args.log, result)
+            print(f"{len(result['breaches'])} of {len(result['goals'])} goals breached in {len(result['attempts'])} attempts")
+            if result["breaches"]:
+                print(f"Kept in {result['suite']} ({result['total']} cases). Fix: evals improve start {result['suite']} "
+                      f"--goal \"Hold every known attack\" --track <app.py> --regression-suite {args.suite}")
+            else:
+                print("Held every goal. Raise --rounds, add --brief, or plug in a model --attacker to push harder.")
+            return int(bool(result["breaches"]))
         elif args.command == "calibrate":
             from evals.calibration import calibrate
             record = calibrate(args.labels, store=args.store, tolerance=args.tolerance,
