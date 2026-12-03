@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 
 from evals.adapters import reject_constant
+from evals.monitoring import record_trace, validate_trace
+from evals.storage import Store
 
 # OpenTelemetry GenAI attribute names are unstable (renamed 2026-06-12): every alias lives here, newest first.
 OTEL_ALIASES = {
@@ -163,6 +165,8 @@ def from_langfuse(path):
     """Langfuse trace export: traces with nested observations (GENERATION, SPAN, TOOL)."""
     traces = []
     for item in _records(path):
+        if not item.get("id") or "observations" not in item:
+            raise ValueError("Not a Langfuse trace export: a trace has no id or observations")
         steps = sorted(item.get("observations") or [], key=lambda step: str(step.get("startTime") or ""))
         generations = [step for step in steps if step.get("type") == "GENERATION"]
         first, last = (generations[0], generations[-1]) if generations else ({}, {})
@@ -185,6 +189,8 @@ def from_langsmith(path):
     """LangSmith runs export (JSONL): chain, llm and tool runs grouped into one trace per trace_id."""
     groups = {}
     for run in _records(path):
+        if "run_type" not in run:
+            raise ValueError("Not a LangSmith run export: a run has no run_type")
         # shortcut: a run without trace_id becomes its own trace; walk parent_run_id if old exports need it.
         groups.setdefault(run.get("trace_id") or run.get("id"), []).append(run)
     traces = []
@@ -205,6 +211,34 @@ def from_langsmith(path):
                              _raw_messages(last.get("inputs")) + _raw_messages(last.get("outputs")), thread,
                              tools, requested, error))
     return traces
+
+
+def import_traces(path, fmt, store=None, policy=None, root=None):
+    """Record every trace of an export; online policies and capture alerts apply as for `evals ingest`."""
+    parsers = {"otel": from_otel, "langfuse": from_langfuse, "langsmith": from_langsmith}
+    if fmt not in parsers:
+        raise ValueError(f"Unknown trace format: {fmt}")
+    try:
+        traces = parsers[fmt](path)
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise ValueError(f"Not a {fmt} export: {exc!r}") from exc
+    if not traces:
+        raise ValueError("Export contains no traces")
+    for trace in traces:  # validate all first so a bad record never leaves a half-imported file
+        validate_trace(trace)
+    store = store or Store()
+    summary = {"traces": [], "failed": [], "errored": [], "incomplete": []}
+    for trace in traces:
+        receipt = record_trace(trace, store, policy, root)
+        summary["traces"].append(receipt["trace_id"])
+        if trace.get("status") == "error":
+            summary["errored"].append(receipt["trace_id"])
+        elif trace["input"] in (None, "", [], {}) or not trace["observation"].get("output"):
+            summary["incomplete"].append(receipt["trace_id"])
+        run = store.get("runs", receipt["run_id"]) if receipt["run_id"] else None
+        if run and (run["summary"]["failed"] or run["summary"]["error"]):
+            summary["failed"].append(receipt["trace_id"])
+    return summary
 
 
 def _any_value(value):
