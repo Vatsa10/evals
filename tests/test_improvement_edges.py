@@ -191,3 +191,19 @@ class ImprovementEdgeTests(unittest.TestCase):
         attempt = check(session, hypothesis="Fix primary")
         self.assertTrue(attempt["ready"], attempt["reason"])
         self.assertEqual(len(attempt["comparisons"]), 2)
+
+    def test_finish_exit_codes_follow_the_decision(self):
+        cases = {"verified_improvement": ("wrong", "answer", 0),
+                 "baseline_satisfied": ("answer", None, 0),
+                 "not_verified": ("wrong", None, 1)}
+        for status, (before, after, code) in cases.items():
+            with self.subTest(status=status):
+                self.session = self.root / status
+                self.write_app(before)
+                session = self.begin()
+                if after:
+                    self.write_app(after)
+                    self.assertEqual(self.cli("improve", "check", session, "--hypothesis", "Fix it"), 0)
+                self.assertEqual(self.cli("improve", "finish", session), code)
+                decision = json.loads((session / "decision.json").read_text())
+                self.assertEqual(decision["status"], status)
