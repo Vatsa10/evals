@@ -83,5 +83,17 @@ class TracingEdgeTests(unittest.TestCase):
         self.assertEqual(saved["observation"]["state"], {"done": True})
         self.assertEqual(saved["observation"]["output"], "yes")
 
+    def test_outermost_observe_ignores_non_text_non_dict_results(self):
+        @observe(store=self.store)
+        def count(question):
+            return 3
+
+        self.assertEqual(count("q"), 3)
+        [saved] = self.store.list("traces")
+        self.assertNotIn("output", saved["observation"])
+        self.assertEqual(saved["spans"][0]["output"], 3)
+        self.assertEqual(self.store.list("alerts")[0]["reason"].split(";")[0], "Incomplete capture: missing output")
+
+
 if __name__ == "__main__":
     unittest.main()
