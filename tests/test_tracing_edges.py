@@ -35,5 +35,12 @@ class TracingEdgeTests(unittest.TestCase):
                          [{"name": "lookup", "arguments": {"id": 1}, "result": None, "status": "error"}])
         self.assertEqual(saved["error"], "KeyError: 'id'")
 
+    def test_unpersistable_trace_warns_without_raising(self):
+        with self.assertWarnsRegex(RuntimeWarning, "could not be persisted: Trace requires a nonempty name"):
+            with trace("", store=self.store) as request:
+                pass
+        self.assertIsNone(request.receipt)
+        self.assertEqual(self.store.counts()["traces"], 0)
+
 if __name__ == "__main__":
     unittest.main()
