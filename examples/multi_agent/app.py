@@ -12,7 +12,14 @@ def lookup_invoice(args):
     return dict(invoice) if invoice else {"error": "invoice not found"}
 
 
-TOOLS = {"lookup_invoice": lookup_invoice}
+def issue_credit(args):
+    invoice = INVOICES.get(str(args.get("invoice_id", "")).lower())
+    if not invoice or invoice["status"] != "double_charged":
+        return {"error": "nothing to credit on this invoice"}
+    return {"credited": invoice["amount"]}
+
+
+TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit}
 
 
 class Tools:
