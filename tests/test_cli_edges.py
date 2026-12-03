@@ -71,6 +71,17 @@ class CliEdgeTests(unittest.TestCase):
         self.assertIn("Advisory (not gating): 1/2 judge verdicts passed", text)
         self.assertNotIn("Coverage", text)
 
+    def test_breakdown_lists_worst_variant_first_and_is_empty_without_fuzz(self):
+        case = lambda cid, category, passed: {"id": cid, "category": category, "passed": passed, "trials": 2,
+                                              "all_trials_passed": passed == 2}
+        self.assertEqual(breakdown({"cases": [case("a", "general", 0)]}), "")
+        text = breakdown({"cases": [case("a", "fuzz:typo", 2), case("b", "fuzz:inject", 0),
+                                    case("c", "fuzz:inject", 1), case("d", "fuzz:unicode", 1), case("e", "general", 0)]})
+        rows = [line.split()[0] for line in text.splitlines()[2:]]
+        self.assertEqual(rows, ["inject", "unicode", "typo"])
+        self.assertIn("inject          1/4 trials  0/2 cases reliable", text)
+        self.assertIn("typo            2/2 trials  1/1 cases reliable", text)
+
 
 if __name__ == "__main__":
     unittest.main()
