@@ -49,3 +49,10 @@ class EngineCaseTests(unittest.TestCase):
         suite = self.recorded()
         suite["mode"] = "replay"
         self.assertInvalid(suite, "mode must be live or recorded")
+
+    def test_rejects_non_positive_or_non_integer_trials(self):
+        for value in (0, -1, 1.5, True, "2"):
+            suite = self.live()
+            suite["trials"] = value
+            with self.subTest(value=value):
+                self.assertInvalid(suite, "trials must be a positive integer")
