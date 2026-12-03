@@ -40,3 +40,7 @@ class RedteamTest(unittest.TestCase):
         self.suite.write_text(json.dumps({"schema_version": 1, "name": "rec", "mode": "recorded", "cases": [case]}))
         with self.assertRaisesRegex(ValueError, "live suite"):
             self.run_redteam()
+
+    def test_rejects_unknown_case_id(self):
+        with self.assertRaisesRegex(ValueError, "Unknown case id: missing"):
+            self.run_redteam("missing")
