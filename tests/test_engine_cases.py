@@ -273,3 +273,14 @@ class EngineCaseTests(unittest.TestCase):
         after["cases"][0] = dict(after["cases"][0], id="renamed")
         with self.assertRaisesRegex(ValueError, "different cases"):
             compare_reports(before, after)
+
+    def test_source_digest_for_python_command_and_inline_argv(self):
+        (self.root / "judge.py").write_text("print(1)\n")
+        app_sha = hashlib.sha256((self.root / "app.py").read_bytes()).hexdigest()
+        judge_sha = hashlib.sha256((self.root / "judge.py").read_bytes()).hexdigest()
+        self.assertEqual(source_digest({"type": "python", "path": "app.py"}, self.root), app_sha)
+        self.assertEqual(source_digest({"type": "command", "argv": ["{python}", "judge.py", "--flag"]}, self.root),
+                         digest({"judge.py": judge_sha}))
+        self.assertIsNone(source_digest({"type": "command", "argv": ["{python}", "-c", "print(1)"]}, self.root))
+        self.assertIsNone(source_digest({"type": "command", "argv": ["{python}", "-c", "x" * 5000]}, self.root))
+        self.assertIsNone(source_digest(None, self.root))
