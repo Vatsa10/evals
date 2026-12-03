@@ -227,3 +227,8 @@ class EngineCaseTests(unittest.TestCase):
         changed = self.live()
         changed["cases"][0]["input"] = "different question"
         self.assertNotEqual(one["dataset_sha256"], run_suite(changed, self.root, target_invoker=invoker)["dataset_sha256"])
+
+    def test_compare_rejects_unsupported_schema(self):
+        report = run_suite(self.recorded(), self.root)
+        with self.assertRaisesRegex(ValueError, "Unsupported report schema"):
+            compare_reports(dict(report, schema_version=2), report)
