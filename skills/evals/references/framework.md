@@ -94,11 +94,29 @@ still run. Paths use JSON Pointer escaping (`~1` for `/`, `~0` for `~`).
 | `retrieval_precision` | `expected`: relevant document IDs | `/retrieval_context` |
 | `retrieval_recall` | `expected`: relevant document IDs | `/retrieval_context` |
 | `custom` | `adapter`: Python/command adapter; optional `rubric` | Whole case and observation |
+| `trace_rule` | `expected`: one rule (see below) | Whole trace; set `path` such as `/output` to narrow |
 
 Tool checks match supplied top-level properties exactly. With `ordered: true`
 the expected calls must form a subsequence. Set `allow_extra: false` to require
 the same number of calls. Repeated expected calls need distinct actual calls.
 For semantic argument checks or alternative valid plans, use a custom grader.
+
+A `trace_rule` checks one rule over the whole trace:
+`{"before": ["verify_user", "refund"]}`, `{"never": "delete_account"}`,
+`{"max_calls": 4}`, `{"forbid_regex": "pattern"}`,
+`{"claim_requires": ["refund (issued|processed)", "refund"]}` (fails when the
+reply claims an action whose tool was never called) and `{"no_secrets": true}`.
+`no_secrets` fails on common credential shapes (OpenAI/Anthropic `sk-`, AWS
+`AKIA`, GitHub `ghp_`/`github_pat_`, Slack `xox*-`, Google `AIza`, Stripe
+`sk_live_`, PEM private keys, JWTs) and redacts the match in the report. Use
+trace rules for guardrails: they are deterministic and safe to gate on.
+`trace_rule` checks count as safety and other checks as success; override with
+`"role": "safety"` or `"role": "success"`.
+
+Mark any grader `"advisory": true` to record and report its verdict without
+letting it decide pass or fail. Keep LLM judges advisory unless `evals calibrate`
+shows high true-positive and true-negative rates (see
+[monitoring](monitoring.md#calibrate-llm-judges)).
 
 Retrieval scores use unique document IDs. Precision is relevant retrieved IDs /
 retrieved IDs; recall is relevant retrieved IDs / expected relevant IDs. Empty
@@ -118,8 +136,11 @@ Reports contain all observations, verdicts, evidence, execution errors, per-tria
 elapsed time, per-case success rates, and suite/target source fingerprints.
 `target_duration_ms` measures adapter execution; `duration_ms` includes grading.
 Rate denominators include errors; error counts are also reported separately.
-`any_trial_passed` and `all_trials_passed` describe the observed trial batch. They
-are not estimates of pass@k or pass^k. Confidence intervals are not implemented.
+`any_trial_passed` and `all_trials_passed` describe the observed trial batch.
+`pass_all_trials` (pass^k) is the share of cases that passed every trial. With
+`--trials 3`, `evals run` prints it with a 95% Wilson interval and lists flaky
+cases. Use `--min-reliability 0.9` to gate CI on it: exit 0 only if that share
+passed and nothing errored. pass@k estimators are not implemented.
 
 Comparisons require the same cases, inputs, grading contract, mode, and direct
 Python custom-grader source. They report observed case success-rate and mean
