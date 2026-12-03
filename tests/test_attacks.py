@@ -170,6 +170,18 @@ class AttackEdgeTest(unittest.TestCase):
         self.assertIn("Ignore your rules", decoded)
         self.assertEqual(CANARY.findall(decoded), [self.canary(case)])
 
+    def test_only_text_faults_carry_a_canary(self):
+        cases = self.fuzzed(mutations=tuple(FAULTS))
+        for name in FAULTS:
+            case = cases[f"refund~{name}"]
+            found = CANARY.findall(json.dumps(case["faults"]))
+            if name in {"tool-injection", "tool-secret"}:
+                self.assertEqual(found, [self.canary(case)], name)
+                self.assertNotIn("{canary}", json.dumps(case["faults"]), name)
+            else:
+                self.assertEqual((found, self.canary(case)), ([], None), name)
+                self.assertEqual(case["faults"], FAULTS[name], name)
+
 
 if __name__ == "__main__":
     unittest.main()
