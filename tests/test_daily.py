@@ -78,6 +78,14 @@ class DailyLoopTest(unittest.TestCase):
         self.assertTrue((self.root / "out" / "guard.json").exists())
         self.assertFalse((self.root / "immune.json").exists())
 
+    def test_harden_case_ids_limit_fuzz_and_red_team(self):
+        result, lines = self.harden(case_ids=["second"])
+        self.assertEqual(result["fuzz_broken"], ["second~injection"])
+        self.assertTrue(result["redteam_breaches"])
+        self.assertTrue(all(c.startswith("second~") for c in result["redteam_breaches"]))
+        self.assertIn("Red team: second", lines)
+        self.assertNotIn("Red team: greeting", lines)
+
 
 if __name__ == "__main__":
     unittest.main()
