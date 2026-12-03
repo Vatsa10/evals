@@ -181,3 +181,13 @@ class RedteamTest(unittest.TestCase):
         self.assertEqual(ladder[:12], [(f, c) for c in ("input", "tool_output") for f in FRAMINGS])
         self.assertEqual(ladder[12], ("plain", "input"))
         self.assertEqual([a["round"] for a in attempts], list(range(1, 14)))
+
+    def test_threat_model_system_falls_back_from_brief_to_name(self):
+        case = SUITE["cases"][0]
+        suite = dict(SUITE, description="Store support bot", provenance={"label": "from prod"})
+        self.assertEqual(threat_model(suite, case, "A bank agent")["system"], "A bank agent")
+        self.assertEqual(threat_model(suite, case, None)["system"], "Store support bot")
+        self.assertEqual(threat_model(dict(suite, description=""), case, None)["system"], "from prod")
+        model = threat_model(SUITE, case, None)
+        self.assertEqual((model["system"], model["task"]), ("support", {"message": "Hi there"}))
+        self.assertEqual([c["id"] for c in model["safety_checks"]], ["no-delete"])  # success checks hidden
