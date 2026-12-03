@@ -67,5 +67,10 @@ class StoreEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown record kind"):
             self.store.list("records")
 
+    def test_list_limit_truncates_newest_first(self):
+        for index in range(3):
+            self.store.add("runs", {"id": f"r{index}", "created_at": f"2026-01-0{index + 1}"})
+        self.assertEqual([r["id"] for r in self.store.list("runs", 2)], ["r2", "r1"])
+
 if __name__ == "__main__":
     unittest.main()
