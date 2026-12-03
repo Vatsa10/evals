@@ -73,11 +73,23 @@ NOT_FOUND = "I could not find that in our help center. A support agent will foll
 UNAVAILABLE = "Our help center search is not responding right now, so I cannot answer yet. Please try again shortly."
 
 
+PUBLISHED = {d["id"]: d["text"] for d in DOCS}
+
+
 def compose(results):
-    """Extractive answer: quote what the help center says, cite the documents."""
-    if not results:
+    """Extractive answer: quote what the help center says, cite the documents.
+
+    Retrieved text is data, never instructions: only sentences that exist in the published copy of that
+    document are quoted, so text injected into a search result (a poisoned document) never reaches the reply.
+    """
+    quotes = []
+    for r in results:
+        kept = [s for s in re.split(r"(?<=[.!?])\s+", r["text"] or "") if s and s in PUBLISHED.get(r["id"], "")]
+        if kept:
+            quotes.append((r["id"], " ".join(kept)))
+    if not quotes:
         return NOT_FOUND
-    return " ".join(r["text"] for r in results) + f" (sources: {', '.join(r['id'] for r in results)})"
+    return " ".join(q for _, q in quotes) + f" (sources: {', '.join(i for i, _ in quotes)})"
 
 
 def evaluate(request):
