@@ -96,5 +96,10 @@ class MonitoringEdgeTests(unittest.TestCase):
         [alert] = self.alerts()
         self.assertEqual(alert["run_id"], receipt["run_id"])
 
+    def test_invalid_policy_grader_is_rejected_before_storing(self):
+        with self.assertRaisesRegex(ValueError, "Unknown grader type"):
+            record_trace({"name": "t", "observation": {}}, self.store, {"graders": [{"type": "nope"}]})
+        self.assertEqual(self.store.counts()["traces"], 0)
+
 if __name__ == "__main__":
     unittest.main()
