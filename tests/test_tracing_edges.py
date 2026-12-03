@@ -57,5 +57,19 @@ class TracingEdgeTests(unittest.TestCase):
         self.assertLessEqual(saved["started_at"], saved["finished_at"])
         self.assertEqual(self.store.counts()["alerts"], 0)
 
+    def test_observe_inside_trace_adds_span_not_new_trace(self):
+        @observe(name="renamed", kind="retriever")
+        def fetch(query, limit=2):
+            return ["doc"] * limit
+
+        with trace("outer", input="q", store=self.store) as request:
+            self.assertEqual(fetch("x"), ["doc", "doc"])
+            request.update(output="a")
+        self.assertEqual(self.store.counts()["traces"], 1)
+        [record] = self.store.get("traces", request.receipt["trace_id"])["spans"]
+        self.assertEqual((record["name"], record["kind"]), ("renamed", "retriever"))
+        self.assertEqual(record["input"], {"query": "x"})
+        self.assertEqual(record["output"], ["doc", "doc"])
+
 if __name__ == "__main__":
     unittest.main()
