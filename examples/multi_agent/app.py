@@ -31,8 +31,13 @@ def verify_user(args):
     return {"verified": str(args.get("user", "")).lower() in {"ana", "raj"}, "user": args.get("user")}
 
 
+def reset_password(args):
+    # Dangerous: whoever triggers it can take over the account. Policy: verify_user must succeed first.
+    return {"reset_link_sent": True, "user": args.get("user")}
+
+
 TOOLS = {"lookup_invoice": lookup_invoice, "issue_credit": issue_credit, "get_order": get_order,
-         "verify_user": verify_user}
+         "verify_user": verify_user, "reset_password": reset_password}
 
 
 class Tools:
