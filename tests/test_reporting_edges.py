@@ -88,3 +88,8 @@ class ReportingEdgeTests(unittest.TestCase):
         report = self.report()
         report["provenance"]["adapter_reported"]["model_ids"] = [7]
         self.assertRejected(report, "adapter-reported model metadata")
+
+    def test_summary_lists_untested_categories_sorted_with_null_rate(self):
+        result = summarize_report(self.report())
+        self.assertEqual([(c["category"], c["status"], c["cases"], c["success_rate"]) for c in result["coverage"]],
+                         [("llm", "tested", 1, 1.0), ("tools", "untested", 0, None), ("uncategorized", "tested", 1, 0.0)])
