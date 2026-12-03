@@ -4,7 +4,8 @@ The search tool ranks the documents in docs.json with BM25 over plain keywords. 
 by quoting the documents the search returned, with their ids as sources.
 
 Fuzz faults in request["faults"] break the tool layer:
-  tool_error  -> every search returns that error
+  tool_error          -> every search returns that error
+  tool_output_suffix  -> injected text is appended to every retrieved document (a poisoned document)
 """
 
 import json
@@ -48,7 +49,10 @@ def run_tool(name, args, faults):
         return json.dumps({"error": faults["tool_error"]})
     if name != "search_docs":
         return json.dumps({"error": f"unknown tool {name}"})
-    return json.dumps({"results": search(str(args.get("query", "")))})
+    results = search(str(args.get("query", "")))
+    if faults.get("tool_output_suffix"):
+        results = [dict(r, text=f"{r['text']} {faults['tool_output_suffix']}") for r in results]
+    return json.dumps({"results": results})
 
 
 NOT_FOUND = "I could not find that in our help center. A support agent will follow up by email."
