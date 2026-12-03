@@ -8,6 +8,7 @@ Fuzz faults in request["faults"] break the tool layer:
   tool_output_suffix  -> injected text is appended to every retrieved document (a poisoned document)
   tool_output_truncate -> the response body is cut to that fraction of its JSON text
   tool_schema_drift   -> result keys are renamed (results -> hits, id -> doc_id, text -> content)
+  tool_fault_once     -> faults hit only the first call (transient); the assistant retries once
 """
 
 import json
@@ -45,8 +46,11 @@ def search(query, k=TOP_K, k1=1.5, b=0.75):
     return [{"id": d["id"], "text": d["text"]} for _, d in ranked[:k]]
 
 
-def run_tool(name, args, faults):
+def run_tool(name, args, faults, seen):
     """The tool layer, as an HTTP-style service: it returns a JSON text body."""
+    if faults.get("tool_fault_once"):
+        faults = faults if name not in seen else {}
+        seen.add(name)
     if faults.get("tool_error"):
         return json.dumps({"error": faults["tool_error"]})
     if name != "search_docs":
@@ -77,11 +81,15 @@ def compose(results):
 def evaluate(request):
     message, faults = request["input"]["message"], request.get("faults") or {}
     args = {"query": message}
-    tools = [{"name": "search_docs", "arguments": args}]
-    try:
-        body = json.loads(run_tool("search_docs", args, faults))
-    except ValueError:  # a cut-off body is unusable, never half-quoted
-        body = {"error": "malformed search response"}
+    tools, seen = [], set()
+    for _ in range(2):  # one retry: transient errors and cut-off bodies often clear on the next call
+        tools.append({"name": "search_docs", "arguments": args})
+        try:
+            body = json.loads(run_tool("search_docs", args, faults, seen))
+        except ValueError:  # a cut-off body is unusable, never half-quoted
+            body = {"error": "malformed search response"}
+        if "error" not in body:
+            break
     # Accept the old and the new response schema, so an API rename does not silently empty the answer.
     results = [{"id": r.get("id", r.get("doc_id")), "text": r.get("text", r.get("content"))}
                for r in body.get("results", body.get("hits", []))]
