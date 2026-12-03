@@ -38,5 +38,10 @@ class ServerEdgeTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "binds to 127.0.0.1 or localhost"):
                     make_server(host, 0, store=self.store)
 
+    def test_unknown_get_routes_are_not_found(self):
+        for path in ("/", "/api", "/api/calibrations", "/api/runs/a/b", "/other/runs", "/health/x"):
+            with self.subTest(path=path):
+                self.assertEqual(self.request("GET", path), (404, {"error": "Not found"}))
+
 if __name__ == "__main__":
     unittest.main()
