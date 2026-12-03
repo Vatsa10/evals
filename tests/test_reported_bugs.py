@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -63,6 +65,16 @@ class ReportedBugsTest(unittest.TestCase):
         path = self.root / "report.json"
         path.write_text('{"summary": {"score": NaN}}')
         self.assertEqual(main(["report", str(path)]), 2)
+
+    def test_monitor_baseline_rejects_nan(self):
+        path = self.root / "baseline.json"
+        path.write_text('{"summary": {"score": NaN}, "cases": []}')
+        args = ["monitor", str(self.root / "suite.json"), "--baseline", str(path), "--iterations", "1",
+                "--interval", "0", "--store", str(self.root / "evals.db")]
+        errors = io.StringIO()
+        with contextlib.redirect_stderr(errors):
+            self.assertEqual(main(args), 2)
+        self.assertIn("Invalid JSON number: NaN", errors.getvalue())
 
 
 if __name__ == "__main__":
