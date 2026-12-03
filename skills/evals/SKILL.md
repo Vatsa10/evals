@@ -42,6 +42,18 @@ Preserve explicitly requested output paths and existing valid suites/sessions.
   suggestions when the user authorized implementing improvements.
 - **Tracing/monitoring:** read [monitoring](references/monitoring.md) and connect
   the actual app. Start persistent services only when requested.
+- **Production failure to fix:** when a stored trace shows a failure to fix, use
+  `catch TRACE_ID --policy P --target SUITE --track FILE`, then `improve check`
+  and `improve finish`. Use `simulate` only to try the loop without real traffic.
+  See [monitoring](references/monitoring.md#turn-a-production-failure-into-a-fix).
+- **Robustness and attacks:** when the person asks whether the agent holds up
+  under odd inputs, prompt injection, jailbreaks or tool faults, use `fuzz`, run
+  the variants, then `immunize` the failures. To brainstorm attacks from what the
+  system is for and adapt after refusals, use `redteam --brief`. See the
+  [system evaluation matrix](references/system-evaluation.md#fuzz-for-robustness-and-attacks).
+- **Judge trust:** before an LLM judge gates a result, and when its verdicts
+  look off, run `calibrate` against human labels. See
+  [monitoring](references/monitoring.md#calibrate-llm-judges).
 
 Read [the engine contract](references/framework.md) when authoring cases/adapters.
 Read [the improvement workflow](references/improvement.md) before starting a loop.
@@ -66,7 +78,10 @@ chatbots, tool workflows, and multi-agent handoffs.
    suite. Keep labels out of the target request. Demo fixtures from `init` only
    test the framework and cannot establish application quality.
 3. Select graders that measure the goal. Use deterministic checks for verifiable
-   facts and a custom calibrated LLM judge for subjective quality. Substring checks
+   facts and a custom calibrated LLM judge for subjective quality. Use
+   `trace_rule` for guardrails such as tool order, forbidden tools, call budgets,
+   false action claims and leaked secrets (`{"no_secrets": true}`). Mark an
+   uncalibrated judge `"advisory": true` so it never gates. Substring checks
    do not prove faithfulness. Recorded captures can inform cases, but verifying a
    fix requires live execution. Do not invent traces or hidden reasoning.
 4. Validate the suite. Start an improvement session with the user's goal, the app
@@ -91,6 +106,8 @@ chatbots, tool workflows, and multi-agent handoffs.
    acceptance suite must pass. Human review decides whether to adopt or deploy.
 9. Report the goal, root cause, actual changes, baseline/candidate evidence,
    regression results, remaining gaps, session directory, and decision status.
+   When reliability matters, run with `--trials 3` and gate on pass^k with
+   `--min-reliability`; report flaky cases.
    Distinguish `baseline_satisfied` from an improvement and `not_verified` from
    success. A stochastic run is observed evidence, not universal proof.
    Use `summarize REPORT.json` to expose provenance and untested categories. For
