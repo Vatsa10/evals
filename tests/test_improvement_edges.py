@@ -106,3 +106,16 @@ class ImprovementEdgeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "contract changed"):
             check(session, hypothesis="Fix the answer")
         self.assertEqual(load_session(session)[1]["attempts"], [])
+
+    def test_edited_regression_suite_invalidates_check_and_finish(self):
+        regression = deepcopy(self.suite)
+        regression["name"] = "regression"
+        path = self.write_suite(regression, "regression.json")
+        session = self.begin(regression_suites=[path])
+        regression["cases"][0]["graders"][0]["expected"] = "anything"
+        self.write_suite(regression, "regression.json")
+        with self.assertRaisesRegex(ValueError, "contract changed.*regression.json"):
+            check(session, hypothesis="Weaken regression")
+        with self.assertRaisesRegex(ValueError, "contract changed"):
+            finish(session)
+        self.assertFalse((session / "decision.json").exists())
