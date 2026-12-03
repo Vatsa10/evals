@@ -98,3 +98,61 @@ A captured suite evaluates saved evidence. To verify a fix against current
 behavior, turn its input and criteria into a live suite.
 Alerts are local records exposed through history/API. Email, Slack, webhooks,
 a browser UI, and hosted monitoring are not implemented.
+
+## Turn a production failure into a fix
+
+Use `catch` when a stored trace shows a failure the person wants fixed.
+
+```console
+evals simulate --count 20 --seed 1
+evals catch TRACE_ID --policy .evals/simulated-policy.json --target evaluations/suite.json --track app.py
+evals improve check .evals/caught/TRACE_ID/session --hypothesis "verify user before refund"
+evals improve finish .evals/caught/TRACE_ID/session
+```
+
+`simulate` writes synthetic support-agent traces graded by guardrail
+`trace_rule` checks. Use it to try the loop before real traffic exists; it is
+not evidence about the person's app. `--policy` replaces the built-in guardrails.
+
+`catch` writes a live suite with one case: the trace input, graded by the
+policy's graders, run against the `--target` suite's app. It then starts a
+guarded `improve` session that tracks `--track`, locks the policy and protects
+the `--target` suite as a regression suite. It re-runs the input live and does
+not replay recorded tool outputs. Edit the app, then run `improve check` and
+`improve finish` as in any session.
+
+## Calibrate LLM judges
+
+Run `calibrate` before an LLM judge gates anything, and again on a schedule to
+catch drift.
+
+```console
+evals calibrate evaluations/judge-labels.json --min-tpr 0.9 --min-tnr 0.9
+evals history --kind calibrations
+```
+
+The labels file holds the judge grader config and human-labeled examples:
+
+```json
+{
+  "judge": {"id": "tone-judge", "type": "custom", "adapter": {"type": "python", "path": "judge.py"},
+            "version": "model-2026-01"},
+  "examples": [
+    {"id": "good-1", "observation": {"output": "Sorry for the delay."}, "label": "pass"},
+    {"id": "bad-1", "observation": {"output": "Not my problem."}, "label": "fail"}
+  ]
+}
+```
+
+Examples may include `input`. Both `pass` and `fail` labels are required; use
+real labels from the person, never labels you invented. The command prints the
+true-positive rate (judge passes good outputs) and true-negative rate (judge
+fails bad outputs) with 95% Wilson intervals, lists disagreements, and stores
+the result. Judge errors count as disagreements.
+
+The judge fingerprint hashes the judge config and adapter source. Add a model
+`version` field to the config so a model change is visible. With the same
+fingerprint and labels, a rate that falls more than `--tolerance` (default 0.1)
+raises a drift alert and exits 1. A changed judge or label set starts a new
+baseline. A rate below `--min-tpr` or `--min-tnr` also exits 1. Keep the judge
+`"advisory": true` unless both rates are high.
