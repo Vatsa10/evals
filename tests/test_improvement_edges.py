@@ -157,3 +157,18 @@ class ImprovementEdgeTests(unittest.TestCase):
         self.assertFalse(attempt["ready"])
         self.assertEqual(attempt["reason"], "Evaluation errors remain")
         self.assertEqual(finish(session)["status"], "not_verified")
+
+    def partial_suite(self):
+        self.suite["cases"].append({"id": "other", "input": "second",
+                                    "graders": [{"id": "correct", "type": "equals", "expected": "other"}]})
+        self.write_suite(self.suite)
+
+    def test_partial_improvement_is_not_ready_by_default(self):
+        self.partial_suite()
+        session = self.begin()
+        self.write_app("answer")
+        attempt = check(session, hypothesis="Fix the first case")
+        self.assertTrue(attempt["improved"])
+        self.assertFalse(attempt["ready"])
+        self.assertEqual(attempt["reason"], "Primary acceptance checks still fail")
+        self.assertEqual(finish(session)["status"], "not_verified")
